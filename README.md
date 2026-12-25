@@ -64,7 +64,7 @@ Click the sound and network icons. The panel has:
 
 Makes the PC a Bluetooth speaker for your phone. Pair the phone in Windows first, then turn on "Phone audio" in the quick panel. If it says "Tap this PC on the phone", open the Bluetooth settings on the phone and tap the name of the PC.
 
-This is new: it is in the source code, but not in version 1.0.0. So far it has been tried with an iPhone.
+New in version 1.1.0. So far it has been tried with an iPhone.
 
 ### Song and lyrics
 
