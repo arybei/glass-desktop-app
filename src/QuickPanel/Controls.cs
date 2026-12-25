@@ -114,7 +114,7 @@ namespace GlassDesktop
         public void Set(bool on, bool animate)
         {
             _on = on; double to = on ? 1 : 0;
-            if (animate && Ui.Motion && IsVisible) BeginAnimation(KnobAtProperty, new DoubleAnimation(to, Ui.Time(150)) { EasingFunction = Ui.Ease });
+            if (animate && Ui.Motion && IsVisible) BeginAnimation(KnobAtProperty, new DoubleAnimation(to, Ui.Time(320)) { EasingFunction = SoftEase.One });
             else { BeginAnimation(KnobAtProperty, null); SetValue(KnobAtProperty, to); }
             InvalidateVisual();
         }
@@ -122,7 +122,9 @@ namespace GlassDesktop
         {
             var t = Theme.Current;
             d.DrawRoundedRectangle(_on ? t.AccentB : Brushes.Transparent, new Pen(_on ? t.AccentB : t.OffB, 1), new Rect(.5, .5, 35, 19), 9.5, 9.5);
-            d.DrawEllipse(_on ? t.KnobB : t.OffB, null, new Point(10 + 16 * (double)GetValue(KnobAtProperty), 10), 6, 6);
+            // stretched on the way, like a drop
+            double at = (double)GetValue(KnobAtProperty), k = 4 * Math.Max(0, Math.Min(1, at)) * (1 - Math.Max(0, Math.Min(1, at)));
+            d.DrawEllipse(_on ? t.KnobB : t.OffB, null, new Point(10 + 16 * at, 10), 6 + 1.8 * k, 6 - .8 * k);
         }
     }
 

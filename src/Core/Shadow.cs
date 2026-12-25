@@ -82,14 +82,29 @@ namespace GlassDesktop
         public static bool Lost()
         {
             if (_dev == IntPtr.Zero || _removed(_dev) == 0) return false;
-            Made.Clear(); _gfx = null; Marshal.Release(_ctx); Marshal.Release(_dev); _dev = _ctx = IntPtr.Zero; return true;
+            Made.Clear(); _gfx = _other = null; Marshal.Release(_ctx); Marshal.Release(_dev); _dev = _ctx = IntPtr.Zero; return true;
         }
         static void Device(Compositor comp)
         {
-            if (_gfx != null) return;
+            Open(); if (_gfx == null) _gfx = Gfx(comp);
+        }
+        static CompositionGraphicsDevice Gfx(Compositor comp) { IntPtr g; ((ICompositorInterop)(object)comp).CreateGraphicsDevice(_dev, out g); try { return (CompositionGraphicsDevice)Marshal.GetObjectForIUnknown(g); } finally { Marshal.Release(g); } }
+        static void Open()
+        {
+            if (_dev != IntPtr.Zero) return;
             int level; if (D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out _dev, out level, out _ctx) < 0) Marshal.ThrowExceptionForHR(D3D11CreateDevice(IntPtr.Zero, 5, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out _dev, out level, out _ctx));
             _update = Slot<UpdateSubresource>(_ctx, 48); _removed = Slot<RemovedReason>(_dev, 39);
-            IntPtr g; ((ICompositorInterop)(object)comp).CreateGraphicsDevice(_dev, out g); _gfx = (CompositionGraphicsDevice)Marshal.GetObjectForIUnknown(g); Marshal.Release(g);
+        }
+        static CompositionGraphicsDevice _other;
+        /// Puts a picture (blue first) on a new surface of another compositor. UI thread.
+        public static CompositionDrawingSurface Paint(Compositor comp, byte[] px, int w, int h)
+        {
+            Lost(); Open(); if (_other == null) _other = Gfx(comp); var s = _other.CreateDrawingSurface(new Windows.Foundation.Size(w, h), DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied); Put(s, px, w, h); return s;
+        }
+        static void Put(CompositionDrawingSurface s, byte[] px, int w, int h)
+        {
+            var io = (ISurfaceInterop)(object)s; var iid = new Guid("6F15AAF2-D208-4E89-9AB4-489535D34F9C"); IntPtr tex; Native.POINT at; io.BeginDraw(IntPtr.Zero, ref iid, out tex, out at);
+            try { var box = new Box3 { Left = at.X, Top = at.Y, Right = at.X + w, Bottom = at.Y + h, Back = 1 }; _update(_ctx, tex, 0, ref box, px, w * 4, 0); } finally { Marshal.Release(tex); io.EndDraw(); }
         }
         /// For a window of w x h pixels; stretch it over the window plus Reach on every side. Null when it cannot be made.
         public static CompositionBrush Brush(Compositor comp, int w, int h, double radius, Elevation e, double scale)
@@ -103,8 +118,7 @@ namespace GlassDesktop
                 Device(comp); int W = w + 2 * reach, H = h + 2 * reach; var a = Draw(w, h, radius, reach, e, scale); var px = new byte[a.Length * 4];
                 for (var i = 0; i < a.Length; i++) px[i * 4 + 3] = (byte)(a[i] * 255 + .5f);
                 var s = _gfx.CreateDrawingSurface(new Windows.Foundation.Size(W, H), DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
-                var io = (ISurfaceInterop)(object)s; var iid = new Guid("6F15AAF2-D208-4E89-9AB4-489535D34F9C"); IntPtr tex; Native.POINT at; io.BeginDraw(IntPtr.Zero, ref iid, out tex, out at);
-                try { var box = new Box3 { Left = at.X, Top = at.Y, Right = at.X + W, Bottom = at.Y + H, Back = 1 }; _update(_ctx, tex, 0, ref box, px, W * 4, 0); } finally { Marshal.Release(tex); io.EndDraw(); }
+                Put(s, px, W, H);
                 var sb = comp.CreateSurfaceBrush(s); sb.Stretch = CompositionStretch.Fill;
                 var nine = comp.CreateNineGridBrush(); nine.Source = sb; nine.IsCenterHollow = true; nine.SetInsets((W - 1) / 2, (H - 1) / 2, W - 1 - (W - 1) / 2, H - 1 - (H - 1) / 2);
                 if (Made.Count > 40) Made.Clear();      // sizes seen while something was being resized

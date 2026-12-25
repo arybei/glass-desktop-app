@@ -15,7 +15,7 @@ namespace GlassDesktop
     /// Icons Ui does not have, drawn the same way.
     internal static class StartIcons
     {
-        public const string Power = "M12 3v9M6.300 7.200a8 8 0 1 0 11.400 0", Settings = "M4 8h8M16 8h4M4 16h4M12 16h8 M12 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M8 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", User = "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z M4.500 20c.8-3.800 3.800-5.500 7.500-5.500s6.700 1.700 7.500 5.500";
+        public const string Gear = "M10.325 4.317c.426-1.756 2.924-1.756 3.350 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.940 3.310.826 2.370 2.370a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.350a1.724 1.724 0 0 0-1.066 2.573c.940 1.543-.826 3.310-2.370 2.370a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.350 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.940-3.310-.826-2.370-2.370a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.350a1.724 1.724 0 0 0 1.066-2.573c-.940-1.543.826-3.310 2.370-2.370c1 .608 2.296.070 2.572-1.065zM9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0", Lock = "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V7.500a4 4 0 0 1 8 0V11", Power = "M12 3v9M6.300 7.200a8 8 0 1 0 11.400 0", Settings = "M4 8h8M16 8h4M4 16h4M12 16h8 M12 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M8 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", User = "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z M4.500 20c.8-3.800 3.800-5.500 7.500-5.500s6.700 1.700 7.500 5.500";
         public static FrameworkElement Draw(string data, double size, Brush brush)
         {
             var p = new Path { Data = Geometry.Parse(data), Stroke = brush, StrokeThickness = 24 / size, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };

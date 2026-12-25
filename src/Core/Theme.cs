@@ -47,6 +47,7 @@ namespace GlassDesktop
         {
             var s = Settings.Current; var t = Current; _ready = true;
             GlassWindow.Init(t.IsDark, Math.Max(0, Math.Min(100, s.GlassClear)) / 100.0, Math.Max(0, Math.Min(100, s.GlassColor)) / 100.0);
+            GlassWindow.SetLiquid(s.GlassLiquid && !System.Windows.SystemParameters.HighContrast ? new Liquid.Look { Dark = t.IsDark, Clear = Math.Max(0, Math.Min(100, s.GlassClear)) / 100.0, Vivid = Math.Max(0, Math.Min(100, s.GlassColor)) / 100.0, Frost = Math.Max(0, Math.Min(100, s.GlassFrost)) / 100.0 * 12, Bend = Math.Max(0, Math.Min(100, s.GlassBend)) / 50.0 } : null);
             // With the filter the glass has its colour already; the last bit of tint only makes it catch the pointer.
             t.Glass.A = GlassWindow.Filtered ? (byte)8 : t.IsDark ? (byte)190 : (byte)205;
             GlassWindow.ShadowsChanged(); t.Accent = AccentFor(s.Accent, t.IsDark);

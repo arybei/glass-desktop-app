@@ -19,6 +19,8 @@ namespace GlassDesktop
     /// never feeds back into itself and the icon under the pointer is always the largest one.
     public class DockWindow : GlassWindow
     {
+        internal override bool Flows => false;
+        protected override bool IconsOnly => true;
         double Grow = 24; double Gap = 12, Radius = 20; const double Pad = 12, BarH = 68, Reach = 130, Edge = 8, Headroom = 90, AwayBy = 84;
         const int WM_BIN = 0x8000 + 77;
 
@@ -125,7 +127,7 @@ namespace GlassDesktop
             Place(m.Left, m.Bottom - h, m.Width, h);
             _w = m.Width / _s; _h = h / _s;
             _bar.Redraw(Math.Max(1, Math.Floor(_s)) / _s);
-            foreach (var i in _items) { i.Line.Width = 12; i.Line.Height = Snap(2); }
+            foreach (var i in _items) { i.Line.Width = i.Wants ? 20 : 12; i.Line.Height = Snap(2); }
             var px = (int)Math.Ceiling((DockItem.Rest + Grow) * Math.Max(.75, _host.Size) * _s);
             if (px != _px) { _px = px; foreach (var i in _items) if (i.Kind == DockKind.App || i.Kind == DockKind.Folder || i.Kind == DockKind.Group) LoadIcon(i); _binRead = default(DateTime); if (_shown) { var _ = ReadBin(); } }
             _fit.Set(FitScale()); Wake();
@@ -135,7 +137,7 @@ namespace GlassDesktop
         void Recolour()
         {
             var t = Theme.Current; _bar.InvalidateVisual();
-            foreach (var i in _items) { i.InvalidateVisual(); i.Line.Fill = t.InkB; }
+            foreach (var i in _items) { i.InvalidateVisual(); i.Line.Fill = i.Wants ? DockItem.Amber : t.InkB; }
             _tipText.FontSize = Ui.Pt(13); var c = t.Glass; c.A = 235;      // the label has no blur of its own, so it is less transparent
             _tip.Background = Theme.B(c); _tip.BorderBrush = t.EdgeB; _tipText.Foreground = t.InkB;
         }
@@ -216,7 +218,7 @@ namespace GlassDesktop
         {
             if (!_shown) return;
             var away = _full || (_covered && !_reveal);
-            if (away != (_away.Target == 1)) { if (away) Leave(); _away.To(away ? 1 : 0, away ? 200 : 220); Wake(); }
+            if (away != (_away.Target == 1)) { if (away) Leave(); _away.To(away ? 1 : 0, away ? 200 : 420, !away); Wake(); }
             var guard = away && !_full; if (guard != _guard.IsEnabled) { if (guard) { _guard.Start(); KeepEdge(); } else _guard.Stop(); }
         }
         [System.Runtime.InteropServices.DllImport("user32")] static extern IntPtr WindowFromPoint(Native.POINT p);
@@ -307,6 +309,7 @@ namespace GlassDesktop
                 i.Busy = Downloading && !i.Leaving && (i == loading || i.Kind == DockKind.Folder && Same(i.Key.TrimEnd('\\'), Downloads.Folder));
                 if (i.Kind == DockKind.App) i.Badge = _host.ShowsBadges ? DockHost.Unread(i.Windows) : 0;
                 if (!_root.Children.Contains(i)) { _root.Children.Add(i); _root.Children.Add(i.Line); }
+                var wants = i.Kind == DockKind.App && Settings.Current.DockReacts && i.Windows.Any(w => Attention.Wants(w.Handle)); if (wants != i.Wants) { i.Wants = wants; i.Line.Fill = wants ? DockItem.Amber : Theme.Current.InkB; i.Line.Width = wants ? 20 : 12; if (wants) Hop(i); changed = true; }
                 var line = i.Windows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (i.Line.Visibility != line) { i.Line.Visibility = line; changed = true; }
             }
@@ -421,7 +424,7 @@ namespace GlassDesktop
             Layout();
             _strip.Visibility = _shown && !_full && _away.Target == 1 ? Visibility.Visible : Visibility.Collapsed;
             var all = _host.ReplacesTaskbar; _strip.Width = all ? _w : _restW; _strip.Height = 2 / _s; Canvas.SetLeft(_strip, all ? 0 : _restX); Canvas.SetTop(_strip, _h - 2 / _s);
-            double k = _fit.Value, top = BarTop, bottom = IconBottom, slide = _away.Value * AwayBy, show = 1 - _away.Value;
+            double k = _fit.Value, top = BarTop, bottom = IconBottom, slide = _away.Value * AwayBy, show = Math.Min(1, 1 - _away.Value);
             _slide.Y = slide; _root.Opacity = show;
             _bar.Set(_barX, top, _barW, BarH * k, Radius * k, show == 1 ? Edge : 0);
             SetGlass(_barX * _s, (top + slide) * _s, _barW * _s, BarH * k * _s, Radius * k * _s); SetGlassOpacity(show);
@@ -436,7 +439,7 @@ namespace GlassDesktop
                 if (i == _drag) x = Math.Max(_barX, Math.Min(_barX + _barW - i.W, _pointer - _grab));
                 i.Move(i.W / DockItem.Rest, x, y);
                 i.Opacity = i.Presence.Value * (i == _pressed && _drag == null ? .75 : 1);
-                i.LineAt.X = Math.Round((x + i.W / 2 - 6) * _s) / _s; i.LineAt.Y = Math.Round((bottom + 4 * k) * _s) / _s; i.Line.Opacity = i.Presence.Value;
+                i.LineAt.X = Math.Round((x + i.W / 2 - i.Line.Width / 2) * _s) / _s; i.LineAt.Y = Math.Round((bottom + 4 * k) * _s) / _s; i.Line.Opacity = i.Presence.Value;
             }
             if (_hover != null)
             {
@@ -531,7 +534,7 @@ namespace GlassDesktop
                 {
                     // Slow starters get clicked again before their window shows up.
                     var now = Environment.TickCount; if (!another && i.LaunchedAt != 0 && unchecked(now - i.LaunchedAt) < 1000) return;
-                    i.LaunchedAt = now; Hop(i); _host.Launch(i.LaunchId); return;
+                    i.LaunchedAt = now; if (Settings.Current.DockReacts && i.Kind == DockKind.App && Ui.Motion) { i.WaitFrom = i.Windows.Count; i.WaitTill = unchecked(now + 8000); } Hop(i); _host.Launch(i.LaunchId); return;
                 }
                 var front = _host.Foreground; var mine = front != null && i.Windows.Any(w => w.Handle == front.Handle); var how = Settings.Current.DockClick;
                 if (how == "windows" && PreviewRequested != null && _over && i.Windows.Count > 1) { ShowPeek(); return; }

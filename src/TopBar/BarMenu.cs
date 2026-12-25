@@ -23,7 +23,7 @@ namespace GlassDesktop
         {
             Shadow = Elevation.Panel;
             _x = x; _y = y; _before = Native.GetForegroundWindow();
-            Title = "Glass Desktop menu"; Left = Top = 0; FontSize = 13;
+            Title = "Gloop menu"; Left = Top = 0; FontSize = 13;
             var t = Theme.Current; Foreground = t.InkB;
             var list = new StackPanel { Margin = new Thickness(Pad - 1) };
             var head = Ui.Text("Theme", t.SubB, 12); head.Margin = new Thickness(12, 0, 0, 0);
@@ -39,7 +39,7 @@ namespace GlassDesktop
             if (extras != null) foreach (var one in extras) list.Children.Add(Row(one.Key, null, one.Value));
             if (tasks != null) list.Children.Add(Row("Task Manager", null, tasks));
             if (settings != null) list.Children.Add(Row("Settings", null, settings));
-            list.Children.Add(Row("Quit Glass Desktop", null, quit));
+            list.Children.Add(Row("Quit Gloop", null, quit));
             Content = _surface = Ui.Surface(Radius, list); _surface.Opacity = 0;
             _surface.Measure(new Size(W, double.PositiveInfinity)); _h = Math.Ceiling(_surface.DesiredSize.Height);
             Width = W; Height = _h;

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace GlassDesktop
 {
-    /// Things Glass Desktop itself can do, for the search. The list is asked for anew each time.
+    /// Things Gloop itself can do, for the search. The list is asked for anew each time.
     internal sealed class Command { public string Id, Name, Info, Icon = StartIcons.Settings; public string[] Words = new string[0]; public Action Run; }
     internal static class Commands
     {

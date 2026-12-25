@@ -23,7 +23,7 @@ static class SearchTest
     static int Main(string[] args)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        Theme.Start(app.Dispatcher, "light");
+        Theme.Start(app.Dispatcher, "light"); Steam.Folder = null;
         var kill = new System.Threading.Timer(_ => Environment.Exit(3), null, 80000, -1);
         var temp = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "search-usage.test.json"); File.Delete(temp);
 

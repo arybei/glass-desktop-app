@@ -1,4 +1,4 @@
-# Windows of Glass Desktop that are on screen, and whether the dock has its Start button.
+# Windows of Gloop that are on screen, and whether the dock has its Start button.
 Add-Type 'using System;using System.Text;using System.Collections.Generic;using System.Runtime.InteropServices;public class F{delegate bool E(IntPtr h,IntPtr l);[DllImport("user32")]static extern bool EnumWindows(E e,IntPtr l);[DllImport("user32")]static extern int GetWindowThreadProcessId(IntPtr h,out int p);[DllImport("user32")]static extern bool IsWindowVisible(IntPtr h);[DllImport("user32",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
 public static Dictionary<IntPtr,string> Of(int[] ids){var r=new Dictionary<IntPtr,string>();EnumWindows((h,l)=>{int p;GetWindowThreadProcessId(h,out p);if(Array.IndexOf(ids,p)>=0&&IsWindowVisible(h)){var s=new StringBuilder(100);GetWindowText(h,s,100);if(s.Length>0&&s.ToString()!="Glass backing")r[h]=s.ToString();}return true;},IntPtr.Zero);return r;}}'
 Add-Type -A UIAutomationClient,UIAutomationTypes

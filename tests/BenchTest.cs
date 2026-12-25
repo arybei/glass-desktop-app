@@ -1,4 +1,4 @@
-// One round of numbers about the whole PC, about 15 seconds: BenchTest on|off. tests/bench.sh runs it with and without Glass Desktop.
+// One round of numbers about the whole PC, about 15 seconds: BenchTest on|off. tests/bench.sh runs it with and without Gloop.
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Globalization; using System.Linq; using System.Runtime.InteropServices; using System.Threading; using System.Threading.Tasks; using System.Windows.Forms;
 static class BenchTest
 {

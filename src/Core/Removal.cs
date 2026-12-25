@@ -20,23 +20,23 @@ namespace GlassDesktop
         public static int Run(bool quiet, bool data, bool alone)
         {
             var exe = Assembly.GetExecutingAssembly().Location; var dir = Path.GetDirectoryName(exe);
-            using (var k = Registry.CurrentUser.OpenSubKey(Entry)) if (k == null || !SamePath(k.GetValue("InstallLocation") as string, dir)) { if (!quiet) MessageBox.Show("This copy was not installed. Quit it and delete its folder.", "Glass Desktop"); return 1; }
+            using (var k = Registry.CurrentUser.OpenSubKey(Entry)) if (k == null || !SamePath(k.GetValue("InstallLocation") as string, dir)) { if (!quiet) MessageBox.Show("This copy was not installed. Quit it and delete its folder.", "Gloop"); return 1; }
             if (!quiet)
             {
-                if (MessageBox.Show("Remove Glass Desktop from this PC?", "Glass Desktop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return 2;
-                data = MessageBox.Show("Also delete your settings and notes?", "Glass Desktop", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+                if (MessageBox.Show("Remove Gloop from this PC?", "Gloop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return 2;
+                data = MessageBox.Show("Also delete your settings and notes?", "Gloop", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
             }
             if (!alone)
             {
                 using (var p = Process.Start(new ProcessStartInfo(exe, "--quit") { UseShellExecute = false })) p.WaitForExit(10000); var me = Process.GetCurrentProcess().Id; var until = Environment.TickCount + 20000;
-                while (Process.GetProcessesByName("GlassDesktop").Any(p => p.Id != me)) { if (Environment.TickCount - until > 0) { if (!quiet) MessageBox.Show("Glass Desktop is still running. Quit it, then try again.", "Glass Desktop"); return 3; } System.Threading.Thread.Sleep(200); }
+                while (Process.GetProcessesByName("GlassDesktop").Any(p => p.Id != me)) { if (Environment.TickCount - until > 0) { if (!quiet) MessageBox.Show("Gloop is still running. Quit it, then try again.", "Gloop"); return 3; } System.Threading.Thread.Sleep(200); }
             }
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) if (k != null && SamePath((k.GetValue("GlassDesktop") as string ?? "").Trim('"'), exe)) k.DeleteValue("GlassDesktop", false);
-            var link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Glass Desktop.lnk"); foreach (var f in new[] { link }.Concat((data ? Own.Concat(Data) : Own).Select(n => Path.Combine(dir, n)))) try { File.Delete(f); } catch (Exception) { }
+            var link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Gloop.lnk"); foreach (var f in new[] { link, Path.Combine(Path.GetDirectoryName(link), "Glass Desktop.lnk") }.Concat((data ? Own.Concat(Data) : Own).Select(n => Path.Combine(dir, n)))) try { File.Delete(f); } catch (Exception) { }
             Registry.CurrentUser.DeleteSubKey(Entry, false); var assets = Path.Combine(dir, "assets"); try { if (Directory.Exists(assets)) Directory.Delete(assets); } catch (IOException) { }
             // The program itself goes once it has ended; the folder only when it is empty.
             Process.Start(new ProcessStartInfo("cmd.exe", "/d /c ping -n 3 127.0.0.1 >nul & del /q \"" + exe + "\" & rmdir \"" + dir + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() })?.Dispose();
-            if (!quiet) MessageBox.Show("Glass Desktop was removed." + (data ? "" : " Your settings and notes are still in " + dir), "Glass Desktop"); return 0;
+            if (!quiet) MessageBox.Show("Gloop was removed." + (data ? "" : " Your settings and notes are still in " + dir), "Gloop"); return 0;
         }
     }
 }

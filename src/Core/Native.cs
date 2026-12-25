@@ -43,7 +43,8 @@ namespace GlassDesktop
         /// Falls back to the primary monitor when number k is gone.
         public static RECT MonitorAt(int k, out double scale) { if (k <= 0) return PrimaryMonitor(out scale); var all = Monitors(); return Area(all[k < all.Count ? k : 0], out scale); }
         /// The one Start and search open on: where the pointer is if that monitor has a bar of ours, else the primary one.
-        public static RECT PanelMonitor(out double scale) { POINT p; return Settings.Current.SecondMonitor && GetCursorPos(out p) ? Area(MonitorFromPoint(p, 2), out scale) : PrimaryMonitor(out scale); }
+        internal static int PanelForTest = -1;
+        public static RECT PanelMonitor(out double scale) { POINT p; return PanelForTest >= 0 ? MonitorAt(PanelForTest, out scale) : Settings.Current.SecondMonitor && GetCursorPos(out p) ? Area(MonitorFromPoint(p, 2), out scale) : PrimaryMonitor(out scale); }
         public static RECT PrimaryMonitor(out double scale) => Area(MonitorFromPoint(new POINT(), 1), out scale);
         public static RECT Area(IntPtr m, out double scale)
         {

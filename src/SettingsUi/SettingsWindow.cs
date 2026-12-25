@@ -39,7 +39,7 @@ namespace GlassDesktop
 
         public SettingsWindow() : base(true)
         {
-            Shadow = Elevation.Window; Activated += (s, e) => SetShadowStrength(1); Deactivated += (s, e) => SetShadowStrength(.55); Kept.Add(this); Title = "Glass Desktop settings"; AutomationProperties.SetName(this, Title);
+            Shadow = Elevation.Window; Activated += (s, e) => SetShadowStrength(1); Deactivated += (s, e) => SetShadowStrength(.55); Kept.Add(this); Title = "Gloop settings"; AutomationProperties.SetName(this, Title);
             var was = Places.Of("Settings"); if (was != null && was.W > 0) { PanelWidth = Math.Max(LeastWidth, was.W); PanelHeight = Math.Max(420, was.H); }
             Width = PanelWidth + 2 * Room; Height = PanelHeight + 2 * Room;
             SettingsLook.Colours(Resources, Theme.Current); _hotkey = Settings.Current.SearchHotkey;
@@ -202,11 +202,14 @@ namespace GlassDesktop
             var clear = Slider("Glass clearness", no ?? "How much shows through", 0, 100, true, () => Settings.Current.GlassClear, v => Settings.Current.GlassClear = v);
             var colour = Slider("Colour strength", no ?? "How vivid the colours behind it are", 0, 100, true, () => Settings.Current.GlassColor, v => Settings.Current.GlassColor = v);
             if (no != null) _controls["Glass clearness"].IsEnabled = _controls["Colour strength"].IsEnabled = false;
+            var frost = Slider("Blur in the glass", "Liquid glass only. More makes text easier to read", 0, 100, true, () => Settings.Current.GlassFrost, v => Settings.Current.GlassFrost = v);
+            var bend = Slider("Bend at the edges", "Liquid glass only", 0, 100, true, () => Settings.Current.GlassBend, v => Settings.Current.GlassBend = v);
+            var liquid = Switch("Liquid glass", "Clear, and bends what is behind it. Off is the frosted glass", () => Settings.Current.GlassLiquid, v => { Settings.Current.GlassLiquid = v; Apply(true); });
             var field = new ColourField("Any colour"); _drawn.Add(field); _controls["Any colour"] = field; field.Chosen += c => { Settings.Current.Accent = Colours.Text(c); Apply(true); };
             _sync.Add(() => { Color c; field.Show(Colours.TryParse(Settings.Current.Accent, out c) ? c : (Color?)null); }); var any = Row("Any colour", "Drag to pick your own", field); any.Height = 76; var before = "teal";
             return new UIElement[]
             {
-                Row("Theme", null, box), clear, colour, Row("Accent", null, accent), any,
+                Row("Theme", null, box), liquid, frost, bend, clear, colour, Row("Accent", null, accent), any,
                 Switch("Colour from the wallpaper", "Follows when the wallpaper changes", () => Settings.Current.Accent == "wallpaper", v => { if (v) { before = Settings.Current.Accent; Settings.Current.Accent = "wallpaper"; } else Settings.Current.Accent = before; Apply(true); }),
                 Slider("Shadows", null, 0, 100, true, () => Settings.Current.ShadowStrength, v => Settings.Current.ShadowStrength = v, true),
                 Slider("Text size", "Reopen this window to see it here", 90, 120, true, () => Settings.Current.TextSize, v => Settings.Current.TextSize = v),
@@ -224,6 +227,7 @@ namespace GlassDesktop
             Switch("Show Recycle Bin", null, () => Settings.Current.DockShowsBin, v => Settings.Current.DockShowsBin = v),
             Switch("Show open windows on hover", null, () => Settings.Current.DockPreviews, v => Settings.Current.DockPreviews = v),
             Switch("Show unread numbers", "For chat apps such as Discord", () => Settings.Current.DockBadges, v => Settings.Current.DockBadges = v),
+            Switch("Icons react", "They hop until the app is open, and get an amber line when it wants you", () => Settings.Current.DockReacts, v => Settings.Current.DockReacts = v),
             Switch("Show downloads", "A ring on the browser and on the Downloads folder while a file arrives", () => Settings.Current.DockDownloads, v => Settings.Current.DockDownloads = v),
             Switch("Scroll to change an app's volume", "Turn the wheel over its icon", () => Settings.Current.DockWheel, v => Settings.Current.DockWheel = v),
             Row("Folders in the dock", "Right-click one in the dock to remove it", ButtonFor("Add", "Add a folder to the dock", () => AddFolderRequested?.Invoke())),
@@ -242,11 +246,13 @@ namespace GlassDesktop
             Switch("Like button beside the song", "Saves it to Liked Songs in Spotify", () => Settings.Current.SongLike, v => Settings.Current.SongLike = v),
             Switch("Song history", "The last 50 songs, in the song panel. Saved on this PC only", () => Settings.Current.KeepSongs, v => { Settings.Current.KeepSongs = v; if (!v) SongHistory.Clear(); }),
             Switch("Album cover colours", "The song panel takes on the colours of the cover", () => Settings.Current.CoverColours, v => Settings.Current.CoverColours = v),
-            Switch("Dynamic island", "The middle of the bar grows for a new song, a recording or a finished download", () => Settings.Current.Island, v => Settings.Current.Island = v),
+            Switch("Dynamic island", "A new song, a recording or a finished download shows under the middle of the bar", () => Settings.Current.Island, v => Settings.Current.Island = v),
             Switch("Drop shelf", "Drag files to the top bar to park them, drag them out again anywhere", () => Settings.Current.DropShelf, v => Settings.Current.DropShelf = v),
             Stat("Show CPU use", s => s.StatsCpu, (s, v) => s.StatsCpu = v), Stat("Show memory use", s => s.StatsMemory, (s, v) => s.StatsMemory = v),
             Stat("Show download speed", s => s.StatsDown, (s, v) => s.StatsDown = v), Stat("Show upload speed", s => s.StatsUp, (s, v) => s.StatsUp = v),
             Stat("Show graphics card use", s => s.StatsGpu, (s, v) => s.StatsGpu = v), Stat("Show graphics card temperature", s => s.StatsHeat, (s, v) => s.StatsHeat = v),
+            Switch("Show AI limits", "What is left of your Claude and Codex plans. Asks Claude Code every five minutes, which uses none of the plan", () => Settings.Current.TopBarLimits, v => Settings.Current.TopBarLimits = v),
+            Switch("Show microphone and camera in use", "And which app uses them", () => Settings.Current.TopBarSensors, v => Settings.Current.TopBarSensors = v),
             Switch("Show the weather", null, () => Settings.Current.TopBarWeather, v => Settings.Current.TopBarWeather = v),
             WeatherRow(),
             Switch("Fahrenheit", null, () => Settings.Current.WeatherFahrenheit, v => Settings.Current.WeatherFahrenheit = v),
@@ -259,7 +265,8 @@ namespace GlassDesktop
             _recorder.LostKeyboardFocus += (s, e) => StopRecording();
             var row = Row("Search shortcut", RecorderIdle, _recorder, out _recorderHelp); AutomationProperties.SetLiveSetting(_recorderHelp, AutomationLiveSetting.Polite); ShowHotkey(_hotkey);
             return new[] { Switch("Windows key opens the Glass Start menu", "When off, it opens the Windows one", () => Settings.Current.WindowsKeyOpensStart, v => Settings.Current.WindowsKeyOpensStart = v), row,
-                Switch("Find every file on this PC", "Keeps all file names in memory, about 300 MB. When off, search covers your own folders", () => Settings.Current.FastFileSearch, v => Settings.Current.FastFileSearch = v) };
+                Switch("Find every file on this PC", "Keeps all file names in memory, about 300 MB. When off, search covers your own folders", () => Settings.Current.FastFileSearch, v => Settings.Current.FastFileSearch = v),
+                Switch("Steam games and quick words", "\u201Cyt lo-fi\u201D for YouTube, and gh, g, maps and wiki. They open in your browser", () => Settings.Current.SearchExtras, v => Settings.Current.SearchExtras = v) };
         }
         /// One switch for the whole item came first; whoever turned that off sees four switches that are off.
         FrameworkElement Stat(string label, Func<Settings, bool> get, Action<Settings, bool> set) => Switch(label, null, () => Settings.Current.TopBarStats && get(Settings.Current), v =>
@@ -268,7 +275,7 @@ namespace GlassDesktop
         });
         UIElement OrderRow()
         {
-            var strip = new OrderStrip("Order in the top bar", new Dictionary<string, string> { { "song", "Song" }, { "stats", "Stats" }, { "coins", "Coins" }, { "wallet", "Wallet" }, { "weather", "Weather" }, { "search", "Search" }, { "shelf", "Shelf" }, { "tray", "Apps" }, { "status", "Controls" }, { "clock", "Clock" } }); _controls["Order"] = strip.List; Strip = strip;
+            var strip = new OrderStrip("Order in the top bar", new Dictionary<string, string> { { "song", "Song" }, { "stats", "Stats" }, { "limits", "AI limits" }, { "coins", "Coins" }, { "wallet", "Wallet" }, { "weather", "Weather" }, { "search", "Search" }, { "shelf", "Shelf" }, { "sensors", "Mic" }, { "tray", "Apps" }, { "status", "Controls" }, { "clock", "Clock" } }); _controls["Order"] = strip.List; Strip = strip;
             strip.Moved += o => { Settings.Current.TopBarOrder = o; Apply(false); }; _sync.Add(() => { strip.Show(Settings.OrderOf(Settings.Current.TopBarOrder)); foreach (ListBoxItem i in strip.List.Items) if ((string)i.Tag == "coins") i.Visibility = Settings.Current.CoinsLeft ? Visibility.Collapsed : Visibility.Visible; });
             var label = SettingsLook.Text("Order", "Ink"); var help = SettingsLook.Text("Drag them into the order you like", "Sub", 13); strip.List.Margin = new Thickness(0, 8, 0, 8);
             return new StackPanel { Margin = new Thickness(12, 8, 12, 0), Children = { label, help, strip.List } };
@@ -318,7 +325,7 @@ namespace GlassDesktop
         StackPanel _games; string _gamesShown;
         UIElement[] Games()
         {
-            var about = SettingsLook.Text("While one of these is in front, the bar, the dock, all shortcuts and the listening for keys are off. For games with a strict anti-cheat it is safer to quit Glass Desktop first.", "Sub", 13); about.TextWrapping = TextWrapping.Wrap; about.Margin = new Thickness(12, 0, 12, 12);
+            var about = SettingsLook.Text("While one of these is in front, the bar, the dock, all shortcuts and the listening for keys are off. For games with a strict anti-cheat it is safer to quit Gloop first.", "Sub", 13); about.TextWrapping = TextWrapping.Wrap; about.Margin = new Thickness(12, 0, 12, 12);
             _games = new StackPanel(); _sync.Add(ShowGames); return new UIElement[] { about, _games };
         }
         void ShowGames()
@@ -343,10 +350,10 @@ namespace GlassDesktop
         {
             var save = ButtonFor("Save", "Save your setup to a file", () =>
             {
-                var d = new Microsoft.Win32.SaveFileDialog { Filter = "Glass Desktop setup|*.json", FileName = "Glass Desktop setup.json", Title = "Save your setup" }; if (d.ShowDialog(this) != true) return;
+                var d = new Microsoft.Win32.SaveFileDialog { Filter = "Gloop setup|*.json", FileName = "Gloop setup.json", Title = "Save your setup" }; if (d.ShowDialog(this) != true) return;
                 if (_pending) Commit(); try { Settings.Export(d.FileName); _fileHelp.Text = "Saved"; } catch (Exception x) { Log.Write("setup not saved: " + x.GetType().Name); _fileHelp.Text = "Could not be saved there"; }
             });
-            var load = ButtonFor("Load", "Load a setup from a file", () => { var d = new Microsoft.Win32.OpenFileDialog { Filter = "Glass Desktop setup|*.json", Title = "Load a setup" }; if (d.ShowDialog(this) == true) _fileHelp.Text = LoadRequested != null && LoadRequested(d.FileName) ? "Loaded" : "That is not a Glass Desktop setup"; });
+            var load = ButtonFor("Load", "Load a setup from a file", () => { var d = new Microsoft.Win32.OpenFileDialog { Filter = "Gloop setup|*.json", Title = "Load a setup" }; if (d.ShowDialog(this) == true) _fileHelp.Text = LoadRequested != null && LoadRequested(d.FileName) ? "Loaded" : "That is not a Gloop setup"; });
             load.Margin = new Thickness(8, 0, 0, 0); return Row("Your setup", "All settings and pins, in one file", new StackPanel { Orientation = Orientation.Horizontal, Children = { save, load } }, out _fileHelp);
         }
 
@@ -388,11 +395,15 @@ namespace GlassDesktop
             Switch("Glass Alt+Tab", "Live pictures of your windows", () => Settings.Current.GlassAltTab, v => Settings.Current.GlassAltTab = v),
             Switch("Win+D brings windows back", "Press once for the desktop, again for all your windows", () => Settings.Current.OwnShowDesktop, v => Settings.Current.OwnShowDesktop = v),
             Switch("Trading mode", "J7, Axiom and Discord in their places, other apps silent", () => Settings.Current.TradingKey, v => Settings.Current.TradingKey = v),
-            Switch("Clipboard history", "Forgotten when Glass Desktop quits", () => Settings.Current.ClipboardHistory, v => Settings.Current.ClipboardHistory = v),
+            Switch("Clipboard history", "Forgotten when Gloop quits", () => Settings.Current.ClipboardHistory, v => Settings.Current.ClipboardHistory = v),
             Switch("Quick notes", "Saved on this PC only", () => Settings.Current.QuickNotes, v => Settings.Current.QuickNotes = v),
+            Switch("Messages as a glass pill", "Top right, not seen in shared screens. Turn on Do not disturb under the clock, or Windows shows its own as well", () => Settings.Current.MessagePill, v => Settings.Current.MessagePill = v),
             Switch("Notifications under the clock", "Together with the calendar", () => Settings.Current.NotificationPanel, v => Settings.Current.NotificationPanel = v),
             Switch("Today", "Weather, reminders, coins and your last note, once a day when you sit down", () => Settings.Current.TodayPanel, v => Settings.Current.TodayPanel = v),
             Switch("Screen time", "Counts the time per app, on this PC only", () => Settings.Current.ScreenTime, v => Settings.Current.ScreenTime = v),
+            DiscordStatus.Available ? Switch("Status in Discord", "Your friends see \u201CPlaying Gloop\u201D for how long, and a GitHub button", () => Settings.Current.DiscordStatus, v => Settings.Current.DiscordStatus = v) : null,
+            Switch("Say when Claude is done", "Or has a question, while another window is in front. Reads the session files of Claude Code on this PC", () => Settings.Current.ClaudeDone, v => Settings.Current.ClaudeDone = v),
+            Switch("Screen brightness", "In the quick panel, for monitors that allow it", () => Settings.Current.ScreenLights, v => Settings.Current.ScreenLights = v),
             Switch("Battery levels", "Bluetooth devices in the quick panel, with a warning at 15%", () => Settings.Current.Batteries, v => Settings.Current.Batteries = v),
             Switch("Glass menus for background apps", "Apps that draw their own menu keep it", () => Settings.Current.GlassTrayMenus, v => Settings.Current.GlassTrayMenus = v),
             Switch("iPhone app", "Files, text and music keys in your home network. Search for \u201CiPhone\u201D to connect", () => Settings.Current.PhoneLink, v => Settings.Current.PhoneLink = v),
@@ -401,26 +412,26 @@ namespace GlassDesktop
             Switch("Sound with the iPhone screen", "Takes over from Bluetooth while you share", () => Settings.Current.PhoneScreenSound, v => Settings.Current.PhoneScreenSound = v),
             Choice("Login codes", "From notifications, SMS and email. Search for \u201CLogin codes\u201D to set it up", new[] { "Off", "Click to copy", "Copy at once" }, new[] { "off", "ask", "copy" }, () => Settings.Current.LoginCodes, v => Settings.Current.LoginCodes = v),
             Row("Window overview", "Spreads out all open windows", ButtonFor("Shortcut", "Change the shortcut of the window overview", () => GoTo("Shortcuts"))),
-        };
+        }.Where(x => x != null).ToArray();
         FrameworkElement UpdateRow()
         {
             var b = ButtonFor("Check", "Look for an update", () => { if (Updates.Ready != null) Updates.Install(); else Updates.Check(true); }); TextBlock help; var row = Row("Version " + Updates.Text(Updates.Mine), "", b, out help);
-            void Show() { help.Text = Updates.State.Length > 0 ? Updates.State : "Updates come from GitHub"; b.IsEnabled = !Updates.Busy; ((TextBlock)b.Content).Text = Updates.Ready != null ? "Update" : "Check"; AutomationProperties.SetName(b, Updates.Ready != null ? "Update Glass Desktop" : "Look for an update"); }
+            void Show() { help.Text = Updates.State.Length > 0 ? Updates.State : "Updates come from GitHub"; b.IsEnabled = !Updates.Busy; ((TextBlock)b.Content).Text = Updates.Ready != null ? "Update" : "Check"; AutomationProperties.SetName(b, Updates.Ready != null ? "Update Gloop" : "Look for an update"); }
             Show(); Updates.Changed += Show; Closed += (s, e) => Updates.Changed -= Show; return row;
         }
         UIElement[] SystemPage()
         {
-            _reset = ButtonFor("Reset", "Reset looks to defaults", ResetLooks); var quit = ButtonFor("Quit", "Quit Glass Desktop", () => QuitRequested?.Invoke());
+            _reset = ButtonFor("Reset", "Reset looks to defaults", ResetLooks); var quit = ButtonFor("Quit", "Quit Gloop", () => QuitRequested?.Invoke());
             _sync.Add(() => { if (_before != null && !LooksAreDefault()) Undoable(false); });
             return new[]
             {
-                Switch("Hide the Windows taskbar", "It comes back when Glass Desktop quits", () => Settings.Current.HideWindowsTaskbar, v => TaskbarHiddenRequested?.Invoke(v), true),
+                Switch("Hide the Windows taskbar", "It comes back when Gloop quits", () => Settings.Current.HideWindowsTaskbar, v => TaskbarHiddenRequested?.Invoke(v), true),
                 Switch("Start with Windows", null, () => Settings.Current.StartWithWindows, v => AutostartRequested?.Invoke(v), true),
                 UpdateRow(),
                 Switch("Look for updates", "Asks GitHub once a day, nothing about you is sent", () => Settings.Current.LookForUpdates, v => Settings.Current.LookForUpdates = v),
                 FileRow(),
                 Row("Reset looks to defaults", "Glass, accent, sizes, shadows and dock shape", _reset),
-                Row("Quit Glass Desktop", null, quit),
+                Row("Quit Gloop", null, quit),
             };
         }
 

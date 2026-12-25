@@ -14,7 +14,7 @@ namespace GlassDesktop
         public const string Ours = "glassdesktop:settings";
         public static readonly SettingsPage[] All =
         {
-            new SettingsPage { Uri = Ours, Name = "Glass Desktop settings", Text = new MatchText("Glass Desktop settings"), Keywords = new[] { "dock", "top bar", "zones", "hot corners" }.Select(k => new MatchText(k)).ToArray() },
+            new SettingsPage { Uri = Ours, Name = "Gloop settings", Text = new MatchText("Gloop settings"), Keywords = new[] { "dock", "top bar", "zones", "hot corners" }.Select(k => new MatchText(k)).ToArray() },
             P("network-wifi", "Wi-Fi", "wireless,internet,network"),
             P("network-airplanemode", "Flight mode", "airplane mode,aeroplane"),
             P("network-ethernet", "Ethernet", "lan,cable,network"),

@@ -87,7 +87,7 @@ namespace GlassDesktop
             else if (!PhoneLink.Running) all.Children.Add(DailyParts.Quiet("Off while a game is running."));
             else if (!PhoneLink.Paired)
             {
-                var code = PhoneLink.Code; var pic = Picture(code, 264); AutomationProperties.SetName(pic, "Pairing code"); pic.HorizontalAlignment = HorizontalAlignment.Center; all.Children.Add(pic); var how = DailyParts.Quiet("Install the Glass Desktop app on your iPhone, then point its camera at this code. Both have to be in the same network."); how.Margin = new Thickness(0, 14, 0, 0); all.Children.Add(how); row.Children.Add(DailyParts.Button("Turn off", () => { PhoneLink.TurnOff(); Dismiss(); })); all.Children.Add(row);
+                var code = PhoneLink.Code; var pic = Picture(code, 264); AutomationProperties.SetName(pic, "Pairing code"); pic.HorizontalAlignment = HorizontalAlignment.Center; all.Children.Add(pic); var how = DailyParts.Quiet("Install the Gloop app on your iPhone, then point its camera at this code. Both have to be in the same network."); how.Margin = new Thickness(0, 14, 0, 0); all.Children.Add(how); row.Children.Add(DailyParts.Button("Turn off", () => { PhoneLink.TurnOff(); Dismiss(); })); all.Children.Add(row);
             }
             else
             {

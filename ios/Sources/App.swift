@@ -27,7 +27,7 @@ struct PairView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("1. On the PC, open the search with Alt+Space, type iPhone and press Enter.")
                 Text("2. Open the Camera on this phone and point it at the code.")
-                Text("3. Tap the link, and allow Glass Desktop to find devices in your network.")
+                Text("3. Tap the link, and allow Gloop to find devices in your network.")
             }
             .foregroundStyle(.secondary)
             Text("Phone and PC have to be in the same home network.").font(.footnote).foregroundStyle(.secondary)
@@ -58,7 +58,7 @@ struct MainView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { Label(status, systemImage: ready ? "checkmark.circle" : "wifi.exclamationmark").foregroundStyle(ready ? .primary : .secondary) } footer: { if case .away = model.state { Text("Check that the PC is on, Glass Desktop is running and both are in the same network.") } }
+                Section { Label(status, systemImage: ready ? "checkmark.circle" : "wifi.exclamationmark").foregroundStyle(ready ? .primary : .secondary) } footer: { if case .away = model.state { Text("Check that the PC is on, Gloop is running and both are in the same network.") } }
                 Section("Send to the PC") {
                     if let name = model.sending {
                         VStack(alignment: .leading, spacing: 8) { Text("Sending \(name)").lineLimit(1); ProgressView(value: model.progress) }

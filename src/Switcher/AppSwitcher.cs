@@ -15,6 +15,7 @@ namespace GlassDesktop
     /// Alt+Tab in glass, with live pictures of the windows, the last used first. It never takes the keyboard: the keys come from KeyTaps.
     public sealed class AppSwitcher : GlassWindow
     {
+        internal override bool Flows => false;
         internal const int Delay = 90; const double Radius = 18, Pad = 14, Gap = 8, Inner = 10, Title_ = 34;
         sealed class Card { public WinInfo Info; public Thumbnail Picture; public Native.RECT Box, Thumb; public Border Back; public FrameworkElement Whole; public PanelButton Shut; public Image Icon, Big; }
         readonly Canvas _root = new Canvas(); Border _surface; Canvas _cards; readonly List<Card> _list = new List<Card>(); List<WinInfo> _windows = new List<WinInfo>(); readonly DispatcherTimer _wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Delay) };

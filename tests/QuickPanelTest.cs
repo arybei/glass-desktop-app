@@ -59,7 +59,7 @@ static class QuickPanelTest
     {
         var mode = a.Length > 0 ? a[0] : "ui"; var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         new Thread(() => { Thread.Sleep(14000); Console.WriteLine("timeout"); Environment.Exit(3); }) { IsBackground = true }.Start();
-        Theme.Start(app.Dispatcher, a.Length > 1 ? a[1] : "dark");
+        Theme.Start(app.Dispatcher, a.Length > 1 ? a[1] : "dark"); Settings.Current.ScreenLights = false;
         if (mode == "real") Real(); else if (mode == "shot") Shot(a.Length > 2 ? a[2] : ""); else UiTests();
         return _failed;
     }

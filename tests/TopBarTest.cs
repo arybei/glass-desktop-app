@@ -111,7 +111,7 @@ static class TopBarTest
         Press(w.Menu_, "Light"); Check("theme asked, menu closed", theme == "light" && w.Menu_ == null);
         bool? flag = null; w.MenuToggles = () => new[] { new MenuToggle { Text = "Sample switch", On = true, Set = v => flag = v } }; w.ShowMenu(b.Right); await Task.Delay(200); Press(w.Menu_, "Sample switch"); Check("menu switch flips", flag == false);
         w.ShowMenu(b.Right); await Task.Delay(200); Native.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(w.Menu_).Handle, out r); Check("menu kept on screen", r.Right <= m.Right && r.Top >= b.Bottom);
-        Press(w.Menu_, "Quit Glass Desktop"); Check("quit asked", quit == 1);
+        Press(w.Menu_, "Quit Gloop"); Check("quit asked", quit == 1);
         Press(w, "Search"); Press(w, "Quick panel"); Check("clicks", search == 1 && sx == b.Right && sy == b.Bottom);
         fg = null; w.Refresh(); await Task.Delay(50); Check("desktop shown", Texts(w).Contains("Desktop") && !Texts(w).Contains("low tide"));
         _full = true; w.Refresh(); await Task.Delay(400); Check("hidden for full screen", !w.IsVisible);

@@ -50,7 +50,7 @@ static class StartTest
         var kill = new System.Threading.Timer(_ => { Console.WriteLine("timeout"); Environment.Exit(3); }, null, 20000, -1);
         Check(typeof(Host).GetMethod("Power").DeclaringType == typeof(Host), "power goes to the fake"); if (_failed > 0) return 9;
         Theme.Start(app.Dispatcher, a.Length > 1 ? a[1] : "light");
-        if (a.Length > 0 && a[0] == "shot") Shots(a[1]); else if (a.Length > 0 && a[0] == "idle") Idle(); else { Lists(); Behaviour(); Real(); }
+        ClickAway.DeafForTest = true; Native.PanelForTest = Native.Monitors().Count - 1; if (a.Length > 0 && a[0] == "shot") Shots(a[1]); else if (a.Length > 0 && a[0] == "idle") Idle(); else { Lists(); Behaviour(); Real(); }
         Console.WriteLine("passed " + _passed + ", failed " + _failed); GC.KeepAlive(kill);
         return _failed == 0 ? 0 : 1;
     }
@@ -76,7 +76,7 @@ static class StartTest
         w.Open(false); Pump(300); Check(w.IsOpen && w.IsVisible && w.IsHitTestVisible, "open"); Check(Name(w.FocusForTest) == "Search apps, files and settings", "focus starts on search");
 
         // place
-        Native.GetWindowRect(new WindowInteropHelper(w).Handle, out var r); var m = Native.PrimaryMonitor(out var s);
+        Native.GetWindowRect(new WindowInteropHelper(w).Handle, out var r); var m = Native.MonitorAt(Native.PanelForTest, out var s);
         Check(Math.Abs((r.Left + r.Right) / 2.0 - (m.Left + m.Right) / 2.0) <= 1.5 && Math.Abs(m.Bottom - r.Bottom - (92 - 28) * s) <= 1.5 && Math.Abs(r.Width - (600 + 56) * s) <= 1.5, "place on the monitor");
 
         // arrows on the grid (6 columns, 9 tiles)
@@ -115,8 +115,9 @@ static class StartTest
         w.Open(false); Check(!w.AllForTest, "opens on pinned again"); w.AppMenu("x", new Point(), w.TilesForTest[0]); Click(w.MenuForTest.Buttons[1]); Check(h.Did.Last() == "admin x" && !w.IsOpen, "administrator");
 
         // folders, settings, power
-        w.Open(false); Click(w.FootForTest[0]); Check(h.Did.Last() == "open shell:Personal" && !w.IsOpen, "documents"); w.Open(false); Click(w.FootForTest[1]); Check(h.Did.Last() == "open shell:Downloads", "downloads"); w.Open(false); Click(w.FootForTest[2]); Check(settings == 1 && !w.IsOpen, "settings");
+        w.Open(false); Click(w.FootForTest[0]); Click(P("Documents")); Check(h.Did.Last() == "open shell:Personal" && !w.IsOpen, "documents"); w.Open(false); Click(w.FootForTest[0]); Click(P("Downloads")); Check(h.Did.Last() == "open shell:Downloads", "downloads"); w.Open(false); Click(w.FootForTest[1]); Check(settings == 1 && !w.IsOpen, "settings");
         int Powers() => h.Did.Count(x => x.StartsWith("power")); Button P(string n) => w.MenuForTest.Buttons.Single(b => Name(b) == n);
+        { var before = Powers(); w.Open(false); Click(w.FootForTest[2]); Check(Powers() == before + 1 && h.Did.Last() == "power Lock" && !w.IsOpen, "lock button"); }
         foreach (var n in new[] { "Lock", "Sleep" }) { var before = Powers(); w.Open(false); Click(w.FootForTest[3]); Click(P(n)); Check(Powers() == before + 1 && h.Did.Last() == "power " + n && !w.IsOpen, n); }
         foreach (var n in new[] { "Sign out", "Restart", "Shut down" })
         {

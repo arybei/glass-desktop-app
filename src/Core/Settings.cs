@@ -22,6 +22,10 @@ namespace GlassDesktop
         // Looks. 0..100 unless noted.
         public int GlassClear { get; set; } = 35;
         public int GlassColor { get; set; } = 65;
+        /// Clear glass that bends what is behind it at the edges. Off: the frosted glass of Windows.
+        public bool GlassLiquid { get; set; } = true;
+        public int GlassFrost { get; set; } = 25;
+        public int GlassBend { get; set; } = 50;
         public string Accent { get; set; } = "teal";
         public int DockSize { get; set; } = 72;             // percent of the original design, 50..110
         public int DockMagnify { get; set; } = 40;          // 0 = icons do not grow under the pointer
@@ -78,7 +82,7 @@ namespace GlassDesktop
         public List<WidgetSpot> Widgets { get; set; }
         /// Widths of the columns, one text per screen, the main one first: "25,75".
         public List<string> ZoneLayouts { get; set; }
-        public static readonly string[] BarOrder = { "song", "stats", "coins", "wallet", "weather", "search", "shelf", "tray", "status", "clock" };
+        public static readonly string[] BarOrder = { "song", "stats", "limits", "coins", "wallet", "weather", "search", "shelf", "sensors", "tray", "status", "clock" };
         /// The saved order, with whatever is missing or unknown put right.
         public static List<string> OrderOf(List<string> saved)
         {
@@ -93,6 +97,17 @@ namespace GlassDesktop
         public List<CoinAlert> CoinAlerts { get; set; }
         /// Time per app, kept on this PC. Only when the user wants it.
         public bool ScreenTime { get; set; }
+        /// These two read what other programs note down on this PC, so they start off.
+        public bool TopBarLimits { get; set; }
+        public bool ClaudeDone { get; set; }
+        public bool TopBarSensors { get; set; } = true;
+        public bool ScreenLights { get; set; } = true;
+        /// Icons hop until the app is there, and turn amber when it wants the user.
+        public bool DockReacts { get; set; } = true;
+        /// Steam games and "yt lo-fi" in the search.
+        public bool SearchExtras { get; set; } = true;
+        /// "Playing Gloop" in Discord. Others see it, so it starts off.
+        public bool DiscordStatus { get; set; }
         public bool TodayPanel { get; set; } = true;
         /// The last day it came by itself.
         public string TodayShown { get; set; } = "";
@@ -162,6 +177,8 @@ namespace GlassDesktop
         /// How it looks: "columns" (with a preview) or "sidebar" (with tabs).
         public string FilesLayout { get; set; } = "columns";
         public bool NotificationPanel { get; set; } = true;
+        /// Messages as a pill of glass. Off at first: Windows shows its own as well unless do not disturb is on.
+        public bool MessagePill { get; set; }
         public bool QuickNotes { get; set; } = true;
         public string NotesHotkey { get; set; } = "Ctrl+Alt+N";
         public bool RecordSound { get; set; } = true;

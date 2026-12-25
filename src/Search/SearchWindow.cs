@@ -105,7 +105,7 @@ namespace GlassDesktop
         {
             if (_open || _closed) return;
             _open = true; _hide.Stop(); _warming = false;
-            FocusReturn.Remember(); MarkMouse();
+            FocusReturn.Remember(); MarkMouse(); Steam.Refresh();
             _altHeld = GetAsyncKeyState(0x12) < 0;        // WPF does not know the keys yet when the hotkey arrives
             Clear(); Position();
             if (!IsVisible) _opacity = 0;
@@ -136,7 +136,7 @@ namespace GlassDesktop
         void Warm()
         {
             if (_open || _closed || IsVisible) return;
-            _warming = true; _opacity = 0; _height = Tallest; Apply(); ShowActivated = false; Show(); Position();
+            Steam.Refresh(); _warming = true; _opacity = 0; _height = Tallest; Apply(); ShowActivated = false; Show(); Position();
             _hide.Start();
         }
 
@@ -233,6 +233,7 @@ namespace GlassDesktop
                 var s = Matcher.Score(q, a.Value);
                 if (s > 0) found.Add(new SearchHit { Kind = HitKind.App, Target = a.Key.Id, Name = a.Key.Name, Info = "App", Score = s + _usage.Bonus(a.Key.Id) + (Settings.Current.DockApps?.Contains(a.Key.Id) == true ? 25 : 0) });
             }
+            if (Settings.Current.SearchExtras) foreach (var g in Steam.Games) { var s = Matcher.Score(q, g.Text); if (s > 0 && !_apps.Any(a => string.Equals(a.Key.Name, g.Name, StringComparison.CurrentCultureIgnoreCase))) found.Add(new SearchHit { Kind = HitKind.App, Target = Steam.Run + g.Id, Name = g.Name, Info = "Steam game", Score = s + _usage.Bonus(Steam.Run + g.Id) }); }
             found.AddRange(SettingsPage.All.Select(p => new SearchHit { Kind = HitKind.Setting, Target = p.Uri, Name = p.Name, Info = "Settings", Score = p.Score(q) }).Where(p => p.Score > 0).OrderByDescending(p => p.Score).Take(q.Tight.Length == 1 ? 1 : 3));
             foreach (var c in Commands.All()) { var s = Commands.Score(c, q); if (s > 0) found.Add(new SearchHit { Kind = HitKind.Command, Target = c.Id, Name = c.Name, Info = c.Info, Score = s, Icon = c.Icon }); }
             found = found.OrderByDescending(h => h.Score).ToList();
@@ -241,6 +242,7 @@ namespace GlassDesktop
             var first = strong.Take(files.Count == 0 ? MaxRows : Math.Max(4, MaxRows - files.Count)).ToList();
             var list = new List<SearchHit>();
             var ring = ReminderText.Parse(text, DateTime.Now); if (ring != null) list.Add(new SearchHit { Kind = HitKind.Command, Target = "remind" + ring.Due.Ticks, Name = ring.Text, Info = "Remind me " + ReminderText.When(ring.Due, DateTime.Now), Icon = Alarm.Bell, Act = () => Remind(text) });
+            if (Settings.Current.SearchExtras && QuickWords.Try(text, out var what, out var where, out var url)) list.Add(new SearchHit { Kind = HitKind.Command, Target = "web" + where, Name = what, Info = "Search on " + where, Icon = QuickWords.Globe, Act = () => AppCatalog.Open(url) });
             if (Calculator.TryEvaluate(text, out var answer)) list.Add(new SearchHit { Kind = HitKind.Answer, Target = answer, Name = answer, Info = "Copy result" });
             else if (Converter.Try(text, out var shown, out var info, out var copied)) list.Add(new SearchHit { Kind = HitKind.Answer, Target = copied ?? "", Name = shown, Info = info });
             // A whole word such as "fire" means the emoji, unless an app is called that.
@@ -281,7 +283,7 @@ namespace GlassDesktop
             Task.Run(() =>
             {
                 ImageSource image = null;
-                try { image = sample != null ? sample(h, px) : h.Kind == HitKind.File ? AppCatalog.GetFileIcon(h.Target, px) : h.Kind == HitKind.Emoji ? Emoji.Picture(h.Target, ((SolidColorBrush)ink).Color) : h.Kind == HitKind.Command ? Commands.Picture(h.Icon, ink) : AppCatalog.GetIcon(h.Kind == HitKind.Setting ? SettingsApp : h.Target, px); }
+                try { image = sample != null ? sample(h, px) : h.Kind == HitKind.File ? AppCatalog.GetFileIcon(h.Target, px) : h.Kind == HitKind.Emoji ? Emoji.Picture(h.Target, ((SolidColorBrush)ink).Color) : h.Kind == HitKind.Command ? Commands.Picture(h.Icon, ink) : h.Target.StartsWith(Steam.Run) ? Steam.Icon(h.Target, px) : AppCatalog.GetIcon(h.Kind == HitKind.Setting ? SettingsApp : h.Target, px); }
                 catch (Exception x) { Log.Write("search icon failed: " + x.GetType().Name); }
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
@@ -362,6 +364,7 @@ namespace GlassDesktop
                     case HitKind.Command: Close_(true); if (h.Act != null) { h.Act(); return; } Commands.All().FirstOrDefault(c => c.Id == h.Target)?.Run(); return;
                     case HitKind.File: if (ctrl) FilesApp.Reveal(h.Target); else AppCatalog.Open(h.Target); break;
                     case HitKind.App:
+                        if (h.Target.StartsWith(Steam.Run)) { AppCatalog.Open(h.Target); _usage.Record(h.Target); break; }
                         if (ctrl) { var app = _apps.Select(a => a.Key).FirstOrDefault(a => a.Id == h.Target); var exe = app?.ExePath; if (string.IsNullOrEmpty(exe)) Shell("shell:AppsFolder\\" + h.Target, null, "runas"); else Shell(exe, app.Args, "runas"); }
                         else AppCatalog.Launch(h.Target);
                         _usage.Record(h.Target); break;

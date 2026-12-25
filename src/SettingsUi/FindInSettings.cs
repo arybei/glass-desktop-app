@@ -19,9 +19,9 @@ namespace GlassDesktop
         // Words people use that do not stand on the page.
         static readonly Dictionary<string, string> Words = new Dictionary<string, string>
         {
-            { "Look", "theme appearance colour color dark mode light blur transparency font animation" }, { "Dock", "taskbar icons folders" }, { "Top bar", "island shelf like heart history menu bar clock music song spotify lyrics cpu gpu ram weather" },
-            { "Coins", "wallet balance contract address chart crypto bitcoin btc solana sol ethereum eth price token" }, { "Widgets", "desktop home screen clock calendar notes" }, { "Start and search", "windows key shortcut hotkey files" },
-            { "Tools", "file explorer files folders win e trading mode axiom j7 discord mute alt tab clipboard notes volume notifications second monitor screen win d desktop" }, { "Zones", "snap stack tabs together link group windows layout side by side" }, { "Shortcuts", "hotkeys keys keyboard key bindings clipboard notes overview trading" }, { "Workspaces", "save windows apps layout" }, { "Hot corners", "edge lock overview" }, { "Game mode", "anti-cheat games off" }, { "System", "autostart startup taskbar reset quit export backup" },
+            { "Look", "theme appearance colour color dark mode light blur transparency font animation" }, { "Dock", "taskbar icons folders" }, { "Top bar", "island shelf like heart history menu bar clock music song spotify lyrics cpu gpu ram weather claude codex ai limits usage microphone mic camera" },
+            { "Coins", "wallet balance contract address chart crypto bitcoin btc solana sol ethereum eth price token" }, { "Widgets", "desktop home screen clock calendar notes" }, { "Start and search", "windows key shortcut hotkey files steam games youtube github google" },
+            { "Tools", "file explorer files folders win e trading mode axiom j7 discord mute alt tab clipboard notes volume notifications second monitor screen win d desktop claude done brightness" }, { "Zones", "snap stack tabs together link group windows layout side by side" }, { "Shortcuts", "hotkeys keys keyboard key bindings clipboard notes overview trading" }, { "Workspaces", "save windows apps layout" }, { "Hot corners", "edge lock overview" }, { "Game mode", "anti-cheat games off" }, { "System", "autostart startup taskbar reset quit export backup" },
         };
 
         static void Texts(object o, List<string> to)

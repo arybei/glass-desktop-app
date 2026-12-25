@@ -60,7 +60,7 @@ namespace GlassDesktop
             new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
             IsOpen = true; _root.IsHitTestVisible = true; ShowOutputs(false);
             Position(); Show(); Position();
-            _volume.Start(); _radios.Start(); _media.Start(); _mix.Start(); _remote.Start(); PhoneAudio.Refresh(); Batteries.Refresh();
+            _volume.Start(); _radios.Start(); _media.Start(); _mix.Start(); _remote.Start(); ReadLights(); PhoneAudio.Refresh(); Batteries.Refresh();
             if (ShowActivated) { if (!FocusReturn.Take(Hwnd)) Log.Write("quick panel could not take the keyboard"); Activate(); _slider.Focus(); }
             Animate(1, 160);
             OpenChanged?.Invoke(true);
@@ -127,7 +127,7 @@ namespace GlassDesktop
         {
             var t = Theme.Current; _applying = true;
             var stack = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
-            stack.Children.Add(VolumeBlock(t)); stack.Children.Add(Outputs()); stack.Children.Add(Mixer(t)); stack.Children.Add(Line(t));
+            stack.Children.Add(VolumeBlock(t)); stack.Children.Add(Outputs()); stack.Children.Add(Mixer(t)); _lightBox = new StackPanel(); _lightsShown = null; stack.Children.Add(_lightBox); ShowLights(); stack.Children.Add(Line(t));
             _micRow = new SwitchRow("mic", "Microphone"); _micRow.Flipped += on => _mix.SetMicMuted(!on); stack.Children.Add(_micRow);
             _discordRow = new CallRow(); _discordRow.MuteChosen += on => { if (!on && _mixed.DiscordMuted) _mix.SetDiscordMuted(false); _remote.SetDiscordMuted(on); }; _discordRow.DeafenChosen += _remote.SetDiscordDeafened; stack.Children.Add(_discordRow);
             stack.Children.Add(Line(t));
@@ -205,6 +205,26 @@ namespace GlassDesktop
             _device.Text = _v.Available ? _v.Device.Length > 0 ? _v.Device : "Sound settings" : "No output device"; _deviceButton.ToolTip = _v.DeviceFull.Length > 0 ? _v.DeviceFull : null;
             AutomationProperties.SetName(_deviceButton, "Output: " + _device.Text + ". Choose another");
             _speaker.Content = _v.Muted ? PanelChrome.MutedIcon(18, t.SubB) : Ui.Icon("vol", 18, t.SubB); AutomationProperties.SetName(_speaker, _v.Muted ? "Unmute" : "Mute");
+        }
+        // ---- brightness, one slider for each monitor that allows it
+        internal static Func<ILightService> MakeLights = () => new LightService(); ILightService _light; System.Collections.Generic.List<ScreenLight> _lights = new System.Collections.Generic.List<ScreenLight>(); StackPanel _lightBox; string _lightsShown; internal Panel LightsForTest => _lightBox;
+        void ReadLights() { if (!Settings.Current.ScreenLights) { _lights.Clear(); ShowLights(); return; } if (_light == null) { _light = MakeLights(); _light.Changed += l => Post(() => { foreach (var x in l) { var old = _lights.FirstOrDefault(o => o.Screen == x.Screen); if (old == null) _lights.Add(x); else old.Level = x.Level; } _lights.RemoveAll(o => l.Count > 0 && l.All(x => x.Screen != o.Screen) && o.Screen >= Native.Monitors().Count); ShowLights(); }); } _light.Refresh(); }
+        void ShowLights()
+        {
+            if (_lightBox == null) return; var all = _lights.OrderBy(l => l.Screen).ToList(); var key = string.Join(",", all.Select(l => l.Screen)) + Native.Monitors().Count; var t = Theme.Current;
+            if (key != _lightsShown)
+            {
+                _lightsShown = key; _lightBox.Children.Clear();
+                foreach (var l in all)
+                {
+                    var name = Native.Monitors().Count < 2 ? "Brightness" : l.Screen == 0 ? "Brightness, main screen" : "Brightness, screen " + (l.Screen + 1); var icon = StartIcons.Draw("M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0 -8zM12 3v1.500M12 19.500v1.500M3 12h1.500M19.500 12h1.500M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100 -1.100M17.300 6.700l1.100 -1.100", 20, t.SubB); icon.Margin = new Thickness(0, 0, 11, 0); icon.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(icon, Dock.Left);
+                    var value = Ui.Text("", t.InkB, 13); value.Width = 24; value.TextAlignment = TextAlignment.Right; value.TextTrimming = TextTrimming.None; value.Margin = new Thickness(12, 0, 0, 0); value.VerticalAlignment = VerticalAlignment.Center; Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular); DockPanel.SetDock(value, Dock.Right);
+                    var slider = new VolumeSlider(); AutomationProperties.SetName(slider, name); var one = l; slider.ValueChanged += (s, e) => { value.Text = Math.Round(e.NewValue).ToString(); if (_applying) return; one.Level = (int)Math.Round(e.NewValue); _light.Set(one.Screen, one.Level); };
+                    var row = new DockPanel { Height = 44, Margin = new Thickness(16, 0, 16, 0), Background = Brushes.Transparent, ToolTip = name, Tag = l, Children = { icon, value } }; if (Native.Monitors().Count > 1) { var which = Ui.Text(l.Screen == 0 ? "Main" : "Screen " + (l.Screen + 1), t.SubB, 13); which.Width = 60; which.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(which, Dock.Left); row.Children.Add(which); } row.Children.Add(slider); row.MouseWheel += (s, e) => { e.Handled = true; if (Math.Abs(e.Delta) >= 120) slider.Step(e.Delta / 120 * 5); }; value.Text = l.Level.ToString(); _lightBox.Children.Add(row);
+                }
+                if (IsOpen) Post(Position);
+            }
+            var was = _applying; _applying = true; for (var i = 0; i < all.Count; i++) { var s = ((DockPanel)_lightBox.Children[i]).Children.OfType<VolumeSlider>().First(); if (!s.IsMouseCaptured) s.Value = all[i].Level; } _applying = was;
         }
         StackPanel _batteryBox;
         void ShowBatteries()

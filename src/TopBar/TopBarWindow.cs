@@ -19,6 +19,7 @@ namespace GlassDesktop
     /// The bar across the top of the primary monitor: foreground app and window title, search, status, date and time.
     public class TopBarWindow : GlassWindow
     {
+        internal override bool Flows => false;
         public const double BarHeight = 28;
         public event Action SearchClicked;
         /// Physical pixels: right edge and bottom of the bar, to hang the quick panel from.

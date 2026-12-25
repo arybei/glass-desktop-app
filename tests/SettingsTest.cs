@@ -113,7 +113,7 @@ static class SettingsTest
         Click(w, "Reset looks to defaults"); Wait(200); var d = new Settings();
         Check("reset", S.GlassClear == d.GlassClear && S.Accent == d.Accent && S.DockSize == d.DockSize && S.DockMagnify == d.DockMagnify && clear.Value == d.GlassClear && w.ResetTextForTest == "Undo" && !S.DockShowsBin);
         Click(w, "Reset looks to defaults"); Wait(200); Check("undo", S.GlassClear == 99 && S.Accent == "orange" && S.DockSize == 61 && S.DockMagnify == 0 && w.ResetTextForTest == "Reset");
-        Click(w, "Quit Glass Desktop"); Wait(50); Check("quit asked", asked.Last() == "quit" && w.IsVisible);
+        Click(w, "Quit Gloop"); Wait(50); Check("quit asked", asked.Last() == "quit" && w.IsVisible);
 
         // Closing right after a change must not lose it
         size.Go(90); size.Go(91); n = applies; w.Close(); Check("pending change applied on close", applies == n + 1 && S.DockSize == 91); Theme.Restyle(); Settings.Apply();

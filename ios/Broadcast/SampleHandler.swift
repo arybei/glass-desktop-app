@@ -12,9 +12,9 @@ final class SampleHandler: RPBroadcastSampleHandler {
             // The open app knows best. Started from the Control Center, the last pairing and the last choice are used.
             var p: Pairing?
             if let o = await Hand.take() { p = o.pairing; Store.save(o.pairing); UserDefaults.standard.set(o.onlySound, forKey: "onlySound") } else { p = Store.load() }
-            guard let p else { stop("Open Glass Desktop on this phone and start the sharing there."); return }
+            guard let p else { stop("Open Gloop on this phone and start the sharing there."); return }
             let s = ScreenSender(Link(p), sound: Link(p), onlySound: UserDefaults.standard.bool(forKey: "onlySound")) { [weak self] e in
-                if case LinkError.wrongKey = e { self?.stop("The PC does not know this phone. Update Glass Desktop on the PC, or scan its code again.") } else { self?.stop(e.localizedDescription) }
+                if case LinkError.wrongKey = e { self?.stop("The PC does not know this phone. Update Gloop on the PC, or scan its code again.") } else { self?.stop(e.localizedDescription) }
             }
             lock.lock(); let late = over; if !late { sender = s }; lock.unlock()
             if late { s.end() }

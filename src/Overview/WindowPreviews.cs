@@ -17,6 +17,7 @@ namespace GlassDesktop
     /// window: above the glass, below the WPF content, so the close button can sit on a picture.
     public sealed class WindowPreviews : GlassWindow
     {
+        internal override bool Flows => false;
         const double Radius = 16;
         sealed class Card { public WinInfo Info; public bool Minimized; public Thumbnail Picture; public Layouts.Cell At; public Grid Box; public Image Icon; }
 

@@ -23,13 +23,13 @@ namespace GlassDesktop
         }
 
         // ---- drawing
-        sealed class Piece { public BitmapSource Pic; public Rect Glass; public double Radius; }
+        sealed class Piece { public BitmapSource Pic; public Rect Glass; public double Radius; public bool Icons; }
         static BitmapSource Bake(Visual v, double w, double h) { var b = new RenderTargetBitmap((int)Math.Ceiling(w * K), (int)Math.Ceiling(h * K), 96 * K, 96 * K, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b; }
         /// A window as it stands, with the place and shape of its glass.
         static Piece Grab(GlassWindow w)
         {
             Wait(60); w.UpdateLayout(); double d = VisualTreeHelper.GetDpi(w).DpiScaleX; double G(string f) => (double)Get(w, f) / d;
-            var r = new Rect(G("_gx"), G("_gy"), G("_gw"), G("_gh")); return new Piece { Pic = Bake(w, w.ActualWidth, w.ActualHeight), Glass = r.Width > 2 ? r : new Rect(0, 0, w.ActualWidth, w.ActualHeight), Radius = r.Width > 2 ? G("_gr") : 0 };
+            var r = new Rect(G("_gx"), G("_gy"), G("_gw"), G("_gh")); return new Piece { Pic = Bake(w, w.ActualWidth, w.ActualHeight), Glass = r.Width > 2 ? r : new Rect(0, 0, w.ActualWidth, w.ActualHeight), Radius = r.Width > 2 ? G("_gr") : 0, Icons = w is DockWindow };
         }
         /// Content drawn outside its window, for parts that would take the whole width of a screen.
         static Piece Lift(FrameworkElement e, double w, double h, double radius, ResourceDictionary res = null)
@@ -63,6 +63,29 @@ namespace GlassDesktop
             for (var i = 0; i < p.Length; i += 4) { float r = a[i + 2] / 255, g = a[i + 1] / 255, l = a[i] / 255; for (var o = 0; o < 3; o++) p[i + 2 - o] = (byte)Math.Max(0, Math.Min(255, 255 * (r * m[o] + g * m[4 + o] + l * m[8 + o] + m[16 + o]) + .5)); }
             var res = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, p, w * 4); res.Freeze(); return res;
         }
+        /// The app's liquid glass over a part of the scene: the same bend, blur, colours and light, worked out here because the app leaves the drawing to the compositor.
+        static BitmapSource Clear(BitmapSource scene, Rect at, double radius, bool icons)
+        {
+            int x0 = (int)Math.Round(at.X * K), y0 = (int)Math.Round(at.Y * K), w = Math.Min(scene.PixelWidth - x0, (int)Math.Round(at.Width * K)), h = Math.Min(scene.PixelHeight - y0, (int)Math.Round(at.Height * K)); var set = Settings.Current;
+            var part = new FormatConvertedBitmap(new CroppedBitmap(scene, new Int32Rect(x0, y0, w, h)), PixelFormats.Bgr32, null, 0); var p = new byte[w * h * 4]; part.CopyPixels(p, w * 4, 0); var a = p.Select(v => (float)v).ToArray(); var b = new float[a.Length];
+            var look = new Liquid.Look { Dark = Theme.Current.IsDark, Clear = set.GlassClear / 100.0, Vivid = set.GlassColor / 100.0, Frost = set.GlassFrost / 100.0 * 12, Bend = set.GlassBend / 50.0 };
+            var n = (int)Math.Round((Math.Sqrt(4 * Math.Pow(Liquid.Blur(look, icons, K), 2) + 1) - 1) / 2); if (n > 0) for (var pass = 0; pass < 6; pass++)       // three box blurs each way
+            {
+                bool across = pass % 2 == 0; int len = across ? w : h, lines = across ? h : w, step = across ? 4 : w * 4, next = across ? w * 4 : 4;
+                for (var j = 0; j < lines; j++) for (var c = 0; c < 3; c++) { int o = j * next + c; float sum = 0; for (var k = -n; k <= n; k++) sum += a[o + Math.Max(0, Math.Min(len - 1, k)) * step]; for (var i = 0; i < len; i++) { b[o + i * step] = sum / (2 * n + 1); sum += a[o + Math.Min(len - 1, i + n + 1) * step] - a[o + Math.Max(0, i - n) * step]; } } var t = a; a = b; b = t;
+            }
+            bool bar = radius <= 0; double least = Math.Min(w, h), bezel = Math.Max(3, Math.Min(Liquid.Bezel * K, least * .42)), thick = Liquid.Thickness * look.Bend * bezel / Liquid.Bezel;
+            int[] Map(int len, bool near, bool far) => Enumerable.Range(0, len).Select(i => { double d = i + .5, e = len - d; if (near && d < bezel) return (int)(d + Math.Min(least * .4, Liquid.Shift(d / bezel, thick, bezel))); if (far && e < bezel) return (int)(len - e - Math.Min(least * .4, Liquid.Shift(e / bezel, thick, bezel))); return i; }).Select(i => Math.Max(0, Math.Min(len - 1, i))).ToArray();
+            var mx = Map(w, !bar, !bar); var my = Map(h, !bar, true); var m = Liquid.Tone(look, icons); double r = Math.Min(radius * K, least / 2);
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                int s = (my[y] * w + mx[x]) * 4, o = (y * w + x) * 4; float cr = a[s + 2] / 255, cg = a[s + 1] / 255, cb = a[s] / 255; double d = h - y - .5, lit = .8;
+                if (!bar) { double px = x + .5 - w / 2.0, py = y + .5 - h / 2.0, qx = Math.Abs(px) - w / 2.0 + r, qy = Math.Abs(py) - h / 2.0 + r; d = r - Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2)) - Math.Min(Math.Max(qx, qy), 0); var g = ((x + .5) / w + (y + .5) / h) / 2; lit = g < .5 ? 1 - 1.3 * g : .35 + .74 * (g - .5); }
+                var light = 255 * Liquid.Specular * lit * (d < K ? .5 : d < 6 * K ? .16 * Math.Pow(1 - d / (6 * K), 2) : 0);
+                for (var c = 0; c < 3; c++) p[o + 2 - c] = (byte)Math.Max(0, Math.Min(255, 255 * (cr * m[c] + cg * m[4 + c] + cb * m[8 + c] + m[16 + c]) + light));
+            }
+            var res = BitmapSource.Create(w, h, 96 * K, 96 * K, PixelFormats.Bgr32, null, p, w * 4); res.Freeze(); return res;
+        }
         sealed class Scene
         {
             readonly double _w, _h; BitmapSource _now;
@@ -73,7 +96,8 @@ namespace GlassDesktop
             {
                 var at = new Rect(x, y, p.Glass.Width, p.Glass.Height); var shape = new RectangleGeometry(at, p.Radius, p.Radius);
                 if (shadow) { var s = new DrawingVisual { Effect = new BlurEffect { Radius = 34, KernelType = KernelType.Gaussian } }; using (var d = s.RenderOpen()) d.DrawRoundedRectangle(Theme.B(Color.FromArgb(_dark ? (byte)120 : (byte)70, 0, 0, 0)), null, new Rect(at.X, at.Y + 12, at.Width, at.Height), p.Radius, p.Radius); var all = new ContainerVisual(); all.Children.Add(s); var pic = Bake(all, _w, _h); Over(d => d.DrawImage(pic, new Rect(0, 0, _w, _h))); }
-                if (glass) { var b = Behind(_now); Over(d => { d.PushClip(shape); d.DrawImage(b, new Rect(0, 0, _w, _h)); d.Pop(); }); }
+                if (glass && Settings.Current.GlassLiquid) { var b = Clear(_now, at, p.Radius, p.Icons); Over(d => { d.PushClip(shape); d.DrawImage(b, new Rect(Math.Round(at.X * K) / K, Math.Round(at.Y * K) / K, b.PixelWidth / K, b.PixelHeight / K)); d.Pop(); }); }
+                else if (glass) { var b = Behind(_now); Over(d => { d.PushClip(shape); d.DrawImage(b, new Rect(0, 0, _w, _h)); d.Pop(); }); }
                 Over(d => d.DrawImage(p.Pic, new Rect(x - p.Glass.X, y - p.Glass.Y, p.Pic.PixelWidth / K, p.Pic.PixelHeight / K))); return this;
             }
             public void Save(string name) { var p = new PngBitmapEncoder(); p.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(_now, PixelFormats.Bgr24, null, 0))); using (var s = File.Create(Path.Combine(_to, name + ".png"))) p.Save(s); Console.WriteLine("drawn " + name + " " + _w + "x" + _h); }
@@ -149,6 +173,16 @@ namespace GlassDesktop
         static void T_hero() { foreach (var dark in new[] { true, false }) { _dark = dark; Theme.SetMode(dark ? "dark" : "light"); var s = new Scene(1440, 860, 300); s.Put(Bar(1440), 0, 0, false); s.Put(NotesPiece(), 150, 190); var q = QuickPanel(); s.Put(q, 1440 - 12 - q.Glass.Width, 36); var d = Dock(); s.Put(d, (1440 - d.Glass.Width) / 2, 860 - 12 - d.Glass.Height); s.Save(dark ? "desktop-dark" : "desktop-light"); } _dark = true; Theme.SetMode("dark"); }
         static void T_topbar() { new Scene(1440, 108, 500).Put(Bar(1440), 0, 0, false).Save("top-bar"); }
         static void T_dock() { var d = Dock(); new Scene(d.Glass.Width + 160, d.Glass.Height + 60, 500).Put(d, 80, 30).Save("dock"); }
+        /// Glass over something busy: a page of text and a photo.
+        static void T_liquid()
+        {
+            var q = QuickPanel(); var d = Dock(); double h = q.Glass.Height + 170, w = Math.Max(d.Glass.Width + 260, 1100); var photo = Photo(900, 420, 900, false);
+            new Scene(w, h, 300).Raw(c =>
+            {
+                c.DrawRoundedRectangle(Theme.B(Color.FromRgb(250, 251, 251)), null, new Rect(60, 70, w - 260, h - 110), 12, 12); c.DrawImage(photo, new Rect(90, 100, w - 320, 300));
+                for (var y = 430; y < h - 60; y += 22) { var t = new FormattedText("The first one is a short walk from the station. Go early: by ten the boats are out and the shore on the north side is taken.", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 15, Theme.B(Color.FromRgb(27, 34, 38)), 2); c.DrawText(t, new Point(90, y)); }
+            }).Put(Bar(w), 0, 0, false).Put(q, w - q.Glass.Width - 60, 50).Put(d, (w - d.Glass.Width) / 2, h - d.Glass.Height - 16).Save("liquid-glass");
+        }
         static void T_quick() { Show("quick-panel", QuickPanel()); }
         static Piece NotesPiece() { var f = Path.Combine(_dir, "n" + Guid.NewGuid().ToString("N") + ".json"); var w = new NotesWindow(new NotesStore(f)); w.New(); w.Box.Text = "Shopping\nMilk, bread, coffee"; w.New(); w.Box.Text = "Books to read\nThe one about lighthouses"; w.New(); w.Box.Text = "Trip to the lake\n\nTrain at 9:40, platform 3\nBring the tent and the small stove\nAsk Mia about the boat"; w.Flush(); return Tool(w); }
         static void T_notes() { Show("quick-notes", NotesPiece()); }
@@ -229,7 +263,7 @@ namespace GlassDesktop
         static void T_volume() { Settings.Current.OwnVolumePopup = true; var v = Hide(new VolumePopup()); v.Show(62, false); Wait(500); Show("volume", Grab(v)); }
         static void T_island()
         {
-            var s = new Scene(900, 200, 500); s.Put(Bar(900, extras: false), 0, 0, false); var i = Hide(new Island()); i.Tell(Island.Cover(Photo(200, 200, 900, false)), "Paper boats", "The Sample Band", null, 60000); Wait(700); var g = Bake(i, i.ActualWidth, i.ActualHeight); s.Raw(d => d.DrawImage(g, new Rect((900 - i.ActualWidth) / 2, 0, i.ActualWidth, i.ActualHeight))); s.Save("messages-in-the-bar");
+            var s = new Scene(900, 200, 500); s.Put(Bar(900, extras: false), 0, 0, false); Island.MonitorForTest = 0; Settings.Current.Island = true; var i = Hide(new Island()); i.Tell(Island.Cover(Photo(200, 200, 900, false)), "Paper boats", "The Sample Band", null, 60000); Wait(1600); var g = Grab(i); s.Put(g, (900 - g.Glass.Width) / 2, TopBarWindow.BarHeight + 8).Save("messages-in-the-bar");
         }
         static void T_shelf() { Shelf.Files.AddRange(new[] { PhotoFile("Harbour.png", 320, 240, 100), Text("Route.txt", "x"), Text("Packing list.txt", "x") }); Show("shelf", Tool(new ShelfWindow(), 900)); }
         static Piece Chart() { var c = Candles(4200000); var w = new CoinChart(); Set(w, "_coin", Own); Prop(w, "IsOpen", true); Call(w, "Steps"); Call(w, "Live", c); var s = (Border)typeof(ToolWindow).GetProperty("Surface", All).GetValue(w); s.Opacity = 1; ((TextBlock)Get(w, "_name")).Text = Own.Name; ((TextBlock)Get(w, "_span")).Text = ChartStep.Words(5); s.Width = s.Height = double.NaN; s.HorizontalAlignment = HorizontalAlignment.Stretch; s.VerticalAlignment = VerticalAlignment.Stretch; w.Content = null; return Lift(s, 324, 182, 14); }

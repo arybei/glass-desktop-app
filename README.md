@@ -1,4 +1,6 @@
-# Glass Desktop
+<img src="design/logo.png" width="140" alt="The Gloop logo: three drops of white liquid flowing together on black">
+
+# Gloop
 
 A glass dock, top bar, Start menu, search and a set of small tools for Windows 11. Free and open source.
 
@@ -29,13 +31,13 @@ The pictures on this page are drawn by the app's own windows, with made-up songs
 
 1. [Download the installer](https://github.com/arybei/glass-desktop-app/releases/latest/download/GlassDesktop-Setup.exe) and open it. The app is not signed, so Windows may warn about an unknown publisher: choose "More info", then "Run anyway".
 2. Choose Install. It is installed only for you and needs no administrator rights.
-3. The settings open by themselves the first time. Later, open Glass Desktop again from the Windows search to get to them.
+3. The settings open by themselves the first time. Later, open Gloop again from the Windows search to get to them.
 
 **Coming from the zip?** Just run the installer. Your settings and notes come along if the old copy is running. You can delete the old folder afterwards.
 
 **Updates:** the app looks for a new version once a day and asks before it installs one. You can also check under Settings, System, or turn this off there.
 
-**Remove:** Windows Settings, Apps, Installed apps, Glass Desktop.
+**Remove:** Windows Settings, Apps, Installed apps, Gloop.
 
 **Memory:** about 520 MB on the PC it was measured on. Up to 300 MB of that is the list of file names for instant search, which you can turn off.
 
@@ -57,9 +59,20 @@ Click the sound and network icons. The panel has:
 - a volume slider for each app that plays sound, and the volume inside Spotify
 - the microphone, and the mute and deafen buttons of Discord
 - Wi-Fi, Bluetooth, night light and do not disturb
+- the brightness of each monitor that allows it
 - screenshots and screen recording
 - the battery level of Bluetooth devices that report it, with a warning at 15%
 - the current song with its buttons
+
+### AI limits and Claude
+
+A ring shows how much of your Claude and Codex plans is left. Click it for each limit, when it starts over, and whether it lasts at the pace so far. For Claude, Gloop asks the Claude Code on your PC for `/usage` every five minutes, which uses none of your plan. That needs Claude Code 2.1.358 or newer, which the Claude desktop app brings along, and a sign-in in Claude Code: run `claude` once and type `/login`. For Codex, the numbers are the last ones it noted down on this PC, and the panel says how old they are.
+
+Gloop can also say in the top bar when Claude Code is done or has a question while another window is in front. Both are off until you turn them on. Gloop reads files on this PC and never touches your sign-ins.
+
+### Microphone and camera
+
+An amber microphone or camera stands in the bar while an app uses one. Point at it to see which app.
 
 ### Phone audio
 
@@ -129,7 +142,11 @@ Where an app uses an ordinary Windows menu, you see it in glass. Apps that draw 
 
 <img src="docs/pictures/messages-in-the-bar.png" width="830" alt="The middle of the bar grown to show a new song">
 
-The middle of the bar grows for a moment for a new song, a recording or a finished download.
+A capsule of glass comes out of the middle of the bar for a new song, a recording or a finished download, and is drawn back up after a moment.
+
+### Messages as a pill
+
+Notifications can arrive as a pill of glass in the top right corner: who wrote, the app, and the text. A drop of glass comes out of the top bar and spreads into the pill, and is drawn back up when it leaves. The other windows swell and settle softly too. All of it stops when animations are off in the settings. Click it to open the app, or close it with the cross. It stays out of recordings, shared screens and games. Turn it on under Settings, Tools, and turn on Do not disturb under the clock, or Windows shows its own as well.
 
 ### Drop shelf
 
@@ -148,6 +165,8 @@ Your pinned and open apps, with the real app icons. A line below an icon marks a
 - Chat apps show their number of unread messages.
 - A ring shows the progress while a browser downloads a file.
 - The dock can hide while a window is in the way.
+
+An icon hops until its app has opened. When an app wants your attention, the line below its icon turns amber.
 
 ### App groups
 
@@ -171,7 +190,7 @@ Rest the pointer on an icon to see live pictures of its windows. Click one to go
 
 <img src="docs/pictures/start-menu.png" width="680" alt="The Start menu with pinned apps">
 
-The Windows key opens a Start menu in the same glass, with your pinned apps, all apps, and the power menu. You can turn it off to keep the one from Windows. Combinations such as Win+E work as before.
+The Windows key opens a Start menu in the same glass, with your pinned apps, all apps, and buttons for settings, lock and power. Click your name for Documents, Downloads and Pictures. You can turn it off to keep the one from Windows. Combinations such as Win+E work as before.
 
 ## Search
 
@@ -186,6 +205,8 @@ It also calculates and converts units and money: `10 miles in km`, `$20 to eur`,
 <img src="docs/pictures/search-emoji.png" width="720" alt="Emoji in the search">
 
 Type `:` and a word to find an emoji. Enter copies it.
+
+Installed Steam games are found too. "yt lo-fi" looks on YouTube; "gh", "g", "maps" and "wiki" do the same for GitHub, Google, Google Maps and Wikipedia.
 
 ## Windows
 
@@ -231,7 +252,7 @@ Win+D puts all windows away, and pressing it again brings every one of them back
 
 ### Files
 
-Win+E and every folder you open from the dock or the search open in the file explorer of Glass Desktop. Under Settings, Tools it can show columns with a preview, or a sidebar with tabs, or be turned off; then folders open in the one of Windows, as do the Recycle Bin, phones, zip files and network places.
+Win+E and every folder you open from the dock or the search open in the file explorer of Gloop. Under Settings, Tools it can show columns with a preview, or a sidebar with tabs, or be turned off; then folders open in the one of Windows, as do the Recycle Bin, phones, zip files and network places.
 
 <img src="docs/pictures/files-columns.png" width="830" alt="The file explorer with columns and a preview">
 
@@ -388,7 +409,7 @@ The search in the settings finds any of them by name.
 
 Add your games under Settings, Game mode. While one of them is in front, the bar, the dock, the shortcuts and the listening for keys are off.
 
-Quit Glass Desktop before you play something with a strict anti-cheat, such as VALORANT.
+Quit Gloop before you play something with a strict anti-cheat, such as VALORANT.
 
 ## What goes online
 
@@ -401,6 +422,9 @@ Login codes from email are read straight from your mail provider, only if you se
 | LRCLIB | Lyrics | Title, artist and length of the song |
 | CoinGecko, Binance, Coinbase | Prices and charts of large coins, money conversion | Which coins or currencies |
 | Jupiter, DexScreener, GeckoTerminal | Other coins and their charts, coins whose address you copy | The name or address of the coin |
+| Discord, through its app on your PC | "Playing Gloop" in your status, off until you turn it on | That Gloop runs and since when, with a button to this page |
+| YouTube, GitHub, Google, Wikipedia, in your browser | Quick words such as "yt lo-fi" in the search | What you typed after the word, once you press Enter |
+| Anthropic, through Claude Code on your PC | AI limits, off until you turn them on | The question how much of your plan is left |
 | Solana's public server | Wallets | The public address of the wallet |
 
 As with any website, each service sees your internet address. Settings, notes, reminders, screen time, song history and copied coins are saved next to the program on your PC. The log it keeps there has no window titles, song names or typed text.
@@ -430,6 +454,6 @@ Found a bug or have an idea? [Open an issue](https://github.com/arybei/glass-des
 
 ## Licence
 
-[MIT](LICENSE): use it, change it and share it, as long as the licence stays with it.
+[MIT](LICENSE): use it, change it and share it, as long as the licence stays with it. The liquid glass is based on code by Sougata, see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Not connected with Microsoft, Spotify, Discord or any other company named here. App icons belong to their owners.

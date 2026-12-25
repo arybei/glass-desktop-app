@@ -5,13 +5,13 @@
 <key>CFBundleExecutable</key><string>Broadcast</string>
 <key>CFBundleIdentifier</key><string>app.glassdesktop.phone.broadcast</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-<key>CFBundleName</key><string>Glass Desktop</string>
-<key>CFBundleDisplayName</key><string>Glass Desktop</string>
+<key>CFBundleName</key><string>Gloop</string>
+<key>CFBundleDisplayName</key><string>Gloop</string>
 <key>CFBundlePackageType</key><string>XPC!</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>MinimumOSVersion</key><string>16.0</string>
 <key>UIDeviceFamily</key><array><integer>1</integer></array>
-<key>NSLocalNetworkUsageDescription</key><string>Glass Desktop talks to your PC over your home network.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Gloop talks to your PC over your home network.</string>
 <key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.broadcast-services-upload</string><key>NSExtensionPrincipalClass</key><string>Broadcast.SampleHandler</string><key>RPBroadcastProcessMode</key><string>RPBroadcastProcessModeSampleBuffer</string></dict>
 </dict></plist>

@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-/// Installs Glass Desktop for this user, without administrator rights. The app starts it with /update to replace itself.
+/// Installs Gloop for this user, without administrator rights. The app starts it with /update to replace itself.
 ///   /quiet  no window     /update  replace the copy in /dir and start it again     /dir=X  another folder     /alone  leave running copies alone and start nothing (tests)
 static class Setup
 {
@@ -23,12 +23,12 @@ static class Setup
     [STAThread] static int Main(string[] a)
     {
         bool Has(string s) => a.Any(x => string.Equals(x, s, StringComparison.OrdinalIgnoreCase)); _alone = Has("/alone"); _update = Has("/update"); var to = a.FirstOrDefault(x => x.StartsWith("/dir=", StringComparison.OrdinalIgnoreCase));
-        _dir = Path.GetFullPath(to != null ? to.Substring(5).Trim('"') : Installed() ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Glass Desktop")).TrimEnd('\\');
-        if (Environment.OSVersion.Version.Build < 22000) { if (!Has("/quiet")) MessageBox.Show("Glass Desktop needs Windows 11.", "Glass Desktop"); return 4; }
+        _dir = Path.GetFullPath(to != null ? to.Substring(5).Trim('"') : Installed() ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Gloop")).TrimEnd('\\');
+        if (Environment.OSVersion.Version.Build < 22000) { if (!Has("/quiet")) MessageBox.Show("Gloop needs Windows 11.", "Gloop"); return 4; }
         if (_update || Has("/quiet"))
         {
             try { Install(); if (!_alone) Open(); return 0; }
-            catch (Exception x) { if (!_alone && File.Exists(Exe)) Open(); if (!Has("/quiet")) MessageBox.Show("The update did not work, the version you had is still there.\n\n" + Plain(x), "Glass Desktop"); else Console.Error.WriteLine(x.Message); return 1; }
+            catch (Exception x) { if (!_alone && File.Exists(Exe)) Open(); if (!Has("/quiet")) MessageBox.Show("The update did not work, the version you had is still there.\n\n" + Plain(x), "Gloop"); else Console.Error.WriteLine(x.Message); return 1; }
         }
         return new Application().Run(new SetupWindow());
     }
@@ -41,9 +41,9 @@ static class Setup
     /// Asks a running copy to close and returns its folder.
     static string Quit()
     {
-        var p = Running(); if (p.Count == 0) return null; var path = p.Select(PathOf).FirstOrDefault(x => x != null); if (path == null) throw new InvalidOperationException("Glass Desktop is running. Quit it first, then try again.");
+        var p = Running(); if (p.Count == 0) return null; var path = p.Select(PathOf).FirstOrDefault(x => x != null); if (path == null) throw new InvalidOperationException("Gloop is running. Quit it first, then try again.");
         using (var q = Process.Start(new ProcessStartInfo(path, "--quit") { UseShellExecute = false })) q.WaitForExit(10000);
-        var until = Environment.TickCount + 25000; while (Running().Count > 0) { if (Environment.TickCount - until > 0) throw new InvalidOperationException("Glass Desktop did not close. Quit it first, then try again."); System.Threading.Thread.Sleep(200); } return Path.GetDirectoryName(path);
+        var until = Environment.TickCount + 25000; while (Running().Count > 0) { if (Environment.TickCount - until > 0) throw new InvalidOperationException("Gloop did not close. Quit it first, then try again."); System.Threading.Thread.Sleep(200); } return Path.GetDirectoryName(path);
     }
     static void Install()
     {
@@ -65,11 +65,12 @@ static class Setup
         if (_update && !string.Equals(Installed(), _dir, StringComparison.OrdinalIgnoreCase)) return;
         using (var k = Registry.CurrentUser.CreateSubKey(Entry))
         {
-            k.SetValue("DisplayName", "Glass Desktop"); k.SetValue("DisplayVersion", Version); k.SetValue("DisplayIcon", Exe); k.SetValue("Publisher", "arybei"); k.SetValue("InstallLocation", _dir); k.SetValue("UninstallString", "\"" + Exe + "\" --uninstall"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1);
+            k.SetValue("DisplayName", "Gloop"); k.SetValue("DisplayVersion", Version); k.SetValue("DisplayIcon", Exe); k.SetValue("Publisher", "arybei"); k.SetValue("InstallLocation", _dir); k.SetValue("UninstallString", "\"" + Exe + "\" --uninstall"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1);
             k.SetValue("EstimatedSize", (int)(Files.Sum(f => new FileInfo(Path.Combine(_dir, f)).Length) / 1024));
         }
+        try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Glass Desktop.lnk")); } catch (Exception) { }      // its name until 1.3
         var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); object Call(object o, string n, BindingFlags b, params object[] v) => o.GetType().InvokeMember(n, b, null, o, v);
-        var link = Call(shell, "CreateShortcut", BindingFlags.InvokeMethod, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Glass Desktop.lnk")); Call(link, "TargetPath", BindingFlags.SetProperty, Exe); Call(link, "WorkingDirectory", BindingFlags.SetProperty, _dir); Call(link, "Description", BindingFlags.SetProperty, "Dock, top bar and search"); Call(link, "Save", BindingFlags.InvokeMethod);
+        var link = Call(shell, "CreateShortcut", BindingFlags.InvokeMethod, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Gloop.lnk")); Call(link, "TargetPath", BindingFlags.SetProperty, Exe); Call(link, "WorkingDirectory", BindingFlags.SetProperty, _dir); Call(link, "Description", BindingFlags.SetProperty, "Dock, top bar and search"); Call(link, "Save", BindingFlags.InvokeMethod);
     }
 
     internal sealed class SetupWindow : Window
@@ -85,9 +86,9 @@ static class Setup
         }
         public SetupWindow()
         {
-            Title = "Install Glass Desktop"; Width = 460; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Back; FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
-            var had = File.Exists(Exe); var head = Text("Glass Desktop " + Version, 20, Ink, true); var say = Text(had ? "Updates the copy on this PC. Your settings stay." : "A dock, top bar and search for Windows 11. It is installed only for you, in:", 14, Sub); say.Margin = new Thickness(0, 8, 0, 0); var where = Text(_dir, 13, Sub); where.Margin = new Thickness(0, 6, 0, 0); if (had) where.Visibility = Visibility.Collapsed;
-            var note = Text("Playing games with a strict anti-cheat, such as VALORANT? Quit Glass Desktop first.", 13, Sub); note.Margin = new Thickness(0, 16, 0, 0);
+            Title = "Install Gloop"; Width = 460; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Back; FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+            var had = File.Exists(Exe); var head = Text("Gloop " + Version, 20, Ink, true); var say = Text(had ? "Updates the copy on this PC. Your settings stay." : "A dock, top bar and search for Windows 11. It is installed only for you, in:", 14, Sub); say.Margin = new Thickness(0, 8, 0, 0); var where = Text(_dir, 13, Sub); where.Margin = new Thickness(0, 6, 0, 0); if (had) where.Visibility = Visibility.Collapsed;
+            var note = Text("Playing games with a strict anti-cheat, such as VALORANT? Quit Gloop first.", 13, Sub); note.Margin = new Thickness(0, 16, 0, 0);
             var no = Button("Cancel", false); var yes = Button(had ? "Update" : "Install", true); var ok = false; no.Click += (s, e) => Close();
             yes.Click += async (s, e) =>
             {

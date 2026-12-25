@@ -50,7 +50,7 @@ namespace GlassDesktop
             _host.Listen(AppsChanged); Theme.Changed += ThemeChanged; Settings.Changed += SettingsChanged; SystemEvents.DisplaySettingsChanged += DisplayChanged;
             new WindowInteropHelper(this).EnsureHandle();
             AppsChanged();
-            Task.Run(() => { var n = _host.UserName(); Dispatcher.BeginInvoke(new Action(() => { _userName = n; _user.Text = n; })); });
+            Task.Run(() => { var n = _host.UserName(); Dispatcher.BeginInvoke(new Action(() => { _userName = n; _user.Text = n; Face(); })); });
         }
 
         protected override void OnSourceInitialized(EventArgs e) { base.OnSourceInitialized(e); Paint(); Position(); }
@@ -287,6 +287,11 @@ namespace GlassDesktop
                 new StartChoice { Text = dock ? "Unpin from dock" : "Pin to dock", Run = () => { Focus_(from); PinToDock(id, !dock); } },
             }, s => at, from);
         }
+        Border _face; PanelButton _person; void Face() => _face.Child = MessagePill.Person(_userName, 32);
+        internal void PersonMenu() => _menu.Open("Your folders", new[]
+        {
+            new StartChoice { Text = "Documents", Run = () => Go("shell:Personal") }, new StartChoice { Text = "Downloads", Run = () => Go("shell:Downloads") }, new StartChoice { Text = "Pictures", Run = () => Go("shell:My Pictures") }, new StartChoice(), new StartChoice { Text = "Account settings", Run = () => Go("ms-settings:yourinfo") },
+        }, s => { var p = _person.TranslatePoint(new Point(0, 0), _surface); return new Point(p.X, p.Y - s.Height - 6); }, _person);
         internal void PowerMenu()
         {
             StartChoice C(string text, PowerChoice what, string confirm = null) => new StartChoice { Text = text, Confirm = confirm, Run = () => { Close_(false); _host.Power(what); } };
@@ -417,13 +422,12 @@ namespace GlassDesktop
             _allPage = new Grid { Margin = new Thickness(Side, 0, 0, 0), Children = { _list, new ScrollHandle(_list.Scroll) } };
             var pages = new Grid { ClipToBounds = true, Children = { _pinPage, _allPage } };
 
-            var person = StartIcons.Draw(StartIcons.User, 16, t.SubB); person.Margin = new Thickness(0, 0, 8, 0);
-            _user = Ui.Text(_userName, t.InkB, 13); DockPanel.SetDock(person, Dock.Left);
-            var docs = Foot("Documents", Ui.Icon("doc", 16, t.SubB), () => Go("shell:Personal")); var loads = Foot("Downloads", Ui.Icon("dl", 16, t.SubB), () => Go("shell:Downloads"));
-            var set = Foot("Settings", StartIcons.Draw(StartIcons.Settings, 16, t.SubB), () => { Close_(false); SettingsRequested?.Invoke(); }); AutomationProperties.SetName(set, "Settings for Glass Desktop");
-            _power = Foot("Power", StartIcons.Draw(StartIcons.Power, 16, t.SubB), PowerMenu); _foot = new List<PanelButton> { docs, loads, set, _power };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var b in _foot) buttons.Children.Add(b); DockPanel.SetDock(buttons, Dock.Right);
-            var foot = new Border { Height = 57, BorderBrush = t.LineB, BorderThickness = new Thickness(0, 1, 0, 0), Child = new DockPanel { Margin = new Thickness(Side + 10, 0, Side, 0), Children = { buttons, person, _user } } };
+            _user = Ui.Text(_userName, t.InkB, 14, FontWeights.SemiBold); _user.Margin = new Thickness(12, 0, 0, 0); _face = new Border { VerticalAlignment = VerticalAlignment.Center }; Face();
+            _person = new PanelButton(10, "Your folders") { Height = 44, Padding = new Thickness(6, 0, 14, 0), HorizontalAlignment = HorizontalAlignment.Left, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { _face, _user } } }; _person.Click += (s, e) => PersonMenu();
+            var set = Foot("Settings", StartIcons.Gear, () => { Close_(false); SettingsRequested?.Invoke(); }); AutomationProperties.SetName(set, "Settings for Gloop"); var lockIt = Foot("Lock", StartIcons.Lock, () => { Close_(false); _host.Power(PowerChoice.Lock); });
+            _power = Foot("Power", StartIcons.Power, PowerMenu); _foot = new List<PanelButton> { _person, set, lockIt, _power };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; foreach (var b in _foot.Skip(1)) buttons.Children.Add(b); DockPanel.SetDock(buttons, Dock.Right);
+            var foot = new Border { Height = 64, Child = new DockPanel { Margin = new Thickness(Side + 2, 0, Side + 4, 6), Children = { buttons, _person } } };
 
             var all = new DockPanel(); DockPanel.SetDock(field, Dock.Top); DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(foot, Dock.Bottom);
             foreach (var x in new UIElement[] { field, head, foot, pages }) all.Children.Add(x);
@@ -434,11 +438,9 @@ namespace GlassDesktop
             _root.Children.Add(new AdornerDecorator { Child = _surface, Margin = new Thickness(Room), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top });
             ShowPage(_all, false);
         }
-        PanelButton Foot(string text, FrameworkElement icon, Action run)
+        PanelButton Foot(string text, string icon, Action run)
         {
-            var label = Ui.Text(text, Theme.Current.InkB, 13); label.Margin = new Thickness(8, 0, 0, 0);
-            var b = new PanelButton(6, text) { Height = 36, Padding = new Thickness(10, 0, 10, 0), Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } } };
-            b.Click += (s, e) => run(); return b;
+            var b = new PanelButton(10, text) { Width = 40, Height = 40, HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = text, Content = StartIcons.Draw(icon, 20, Theme.Current.SubB) }; b.Click += (s, e) => run(); return b;
         }
         void NewRow(AppRow r)
         {

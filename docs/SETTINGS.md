@@ -1,6 +1,6 @@
 # Every settings page
 
-Open the settings from the Glass Desktop menu in the top bar, from the search, or by starting Glass Desktop again. Changes apply at once.
+Open the settings from the Gloop menu in the top bar, from the search, or by starting Gloop again. Changes apply at once.
 
 [Back to the guide](../README.md)
 
@@ -14,19 +14,19 @@ All pages with their current state in one line. Click one to go there.
 
 <img src="pictures/settings-look.png" width="830" alt="The Look page">
 
-Theme, how clear and colourful the glass is, accent colour, shadows, text size and animation speed. The accent can follow your wallpaper.
+Theme, liquid or frosted glass, how much it blurs and bends at the edges, how clear and colourful it is, accent colour, shadows, text size and animation speed. The accent can follow your wallpaper. Liquid glass rests while a full-screen program or one of your games is in front.
 
 ## Dock
 
 <img src="pictures/settings-dock.png" width="830" alt="The Dock page">
 
-Size, magnification, spacing and corners, what a click on an open app does, hiding, Recycle Bin, previews, unread numbers, downloads, scrolling for volume, and the folders in the dock.
+Size, magnification, spacing and corners, what a click on an open app does, hiding, Recycle Bin, previews, unread numbers, icons that react, downloads, scrolling for volume, and the folders in the dock.
 
 ## Top bar
 
 <img src="pictures/settings-top-bar.png" width="830" alt="The Top bar page">
 
-What the bar shows and in which order, lyrics, the like button, song history, the growing middle of the bar, the drop shelf, PC load and the town for the weather.
+What the bar shows and in which order, lyrics, the like button, song history, the growing middle of the bar, the drop shelf, PC load, AI limits, the microphone and camera in use, and the town for the weather.
 
 ## Coins
 
@@ -44,13 +44,13 @@ Which widgets are on the desktop, and a button that lines them up.
 
 <img src="pictures/settings-start-search.png" width="830" alt="The Start and search page">
 
-The Glass Start menu, the shortcut for search, and the instant file search.
+The Glass Start menu, the shortcut for search, the instant file search, and Steam games and quick words.
 
 ## Tools
 
 <img src="pictures/settings-tools.png" width="830" alt="The Tools page">
 
-Switches for the bar on every monitor, the volume display, the file explorer and its layout, the iPhone app with its screen and sound, quick look, Alt+Tab, Win+D, trading mode, clipboard history, notes, notifications and the window overview.
+Switches for the bar on every monitor, the volume display, the file explorer and its layout, the iPhone app with its screen and sound, the status in Discord, word when Claude is done, screen brightness, quick look, Alt+Tab, Win+D, trading mode, clipboard history, notes, messages as a pill, notifications and the window overview.
 
 ## Zones
 
@@ -80,7 +80,7 @@ What each corner of the screen does: nothing, overview, desktop or lock.
 
 <img src="pictures/settings-game-mode.png" width="830" alt="The Game mode page">
 
-The programs that make Glass Desktop step aside while they are in front.
+The programs that make Gloop step aside while they are in front.
 
 ## System
 

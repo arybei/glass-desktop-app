@@ -40,8 +40,8 @@ namespace GlassDesktop
         public virtual void Close(IntPtr h) => WindowTracker.Close(h);
         public virtual void Launch(string id) { if (FilesApp.On && id == FilesApp.Explorer && Windows.All(w => w.AppId != id)) FilesApp.Open(null); else if (IsPath(id)) AppCatalog.Open(id); else AppCatalog.Launch(id); }
         public virtual void OpenBin() => AppCatalog.Open(BinPath);
-        public virtual void Listen(Action changed) { WindowTracker.Changed += changed; AppCatalog.Changed += changed; }
-        public virtual void Unlisten(Action changed) { WindowTracker.Changed -= changed; AppCatalog.Changed -= changed; }
+        public virtual void Listen(Action changed) { WindowTracker.Changed += changed; AppCatalog.Changed += changed; Attention.Changed += changed; }
+        public virtual void Unlisten(Action changed) { WindowTracker.Changed -= changed; AppCatalog.Changed -= changed; Attention.Changed -= changed; }
         /// Any thread.
         public virtual ImageSource Icon(string id, int px) => IsPath(id) ? AppCatalog.GetFileIcon(id, px) : AppCatalog.GetIcon(id, px);
 

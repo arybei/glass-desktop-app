@@ -33,7 +33,7 @@ final class Model: ObservableObject {
         } else if let p = Store.load() { Store.save(p); use(p) }
     }
     func pair(_ url: URL) {
-        guard let p = Pairing(url) else { message = "This is not a pairing code from Glass Desktop"; return }
+        guard let p = Pairing(url) else { message = "This is not a pairing code from Gloop"; return }
         Store.save(p); use(p); start()
     }
     func forget() { stop(); Store.clear(); link = nil; files = nil; items = []; pc = ""; song = ""; state = .unpaired }

@@ -14,24 +14,25 @@ namespace GlassDesktop
     internal sealed class Tween
     {
         double _from, _to, _ms; TimeSpan? _start;
-        readonly bool _linear;
+        readonly bool _linear; bool _soft;
         public Tween(double v = 0, bool linear = false) { Value = _to = v; _linear = linear; }
         public double Value { get; private set; }
         public double Target => _to;
         public bool Active { get; private set; }
         public void Set(double v) { Value = _to = v; Active = false; }
-        public void To(double v, double ms)
+        /// soft: a little too far and back.
+        public void To(double v, double ms, bool soft = false)
         {
             if (v == _to && (Active || Value == v)) return;
             if (!Ui.Motion || ms <= 0) { Set(v); return; }
-            _from = Value; _to = v; _ms = Ui.Ms(ms); _start = null; Active = true;
+            _from = Value; _to = v; _ms = Ui.Ms(ms); _start = null; Active = true; _soft = soft;
         }
         public void Step(TimeSpan now)
         {
             if (!Active) return;
             if (_start == null) _start = now;
             var t = Math.Min(1, (now - _start.Value).TotalMilliseconds / _ms);
-            Value = t >= 1 ? _to : _from + (_to - _from) * (_linear ? t : Ui.Ease.Ease(t));
+            Value = t >= 1 ? _to : _from + (_to - _from) * (_linear ? t : _soft ? SoftEase.At(t) : Ui.Ease.Ease(t));
             if (t >= 1) Active = false;
         }
     }
@@ -73,7 +74,16 @@ namespace GlassDesktop
             Line = new System.Windows.Shapes.Rectangle { IsHitTestVisible = false, RenderTransform = LineAt, UseLayoutRounding = false, Visibility = Visibility.Collapsed };
         }
         public bool Moving => Presence.Active || Shift.Active || Hop.Active;
-        public void Step(TimeSpan t) { Presence.Step(t); Shift.Step(t); Hop.Step(t); if (!Hop.Active && Hop.Value != 0) Hop.Set(0); }
+        /// Hops on until a window has come or the time is up.
+        public int WaitFrom = -1, WaitTill;
+        public void Step(TimeSpan t)
+        {
+            Presence.Step(t); Shift.Step(t); Hop.Step(t); if (Hop.Active) return; if (Hop.Value != 0) Hop.Set(0);
+            if (WaitFrom >= 0) { if (Windows.Count > WaitFrom || unchecked(Environment.TickCount - WaitTill) > 0) WaitFrom = -1; else Hop.To(1, 460); }
+        }
+        internal static readonly Brush Amber = Theme.B(Color.FromRgb(240, 160, 48)); bool _wants;
+        /// One of its windows asks for the user.
+        public bool Wants { get => _wants; set { if (_wants == value) return; _wants = value; AutomationProperties.SetHelpText(this, value ? "Wants your attention" : ""); } }
         public void Move(double scale, double x, double y) => _at.Matrix = new Matrix(scale, 0, 0, scale, x, y);
         public void SetIcon(ImageSource s, double fit, bool tile) { _icon = s; _fit = fit; _tile = tile; Ready = true; InvalidateVisual(); }
 
