@@ -79,7 +79,8 @@ namespace GlassDesktop
         static void Drop(AudioPlaybackConnection c) { try { c.StateChanged -= OnState; c.Dispose(); } catch (Exception x) { Log.Write("phone audio, close: " + x.GetType().Name); } }
         static void OnState(AudioPlaybackConnection c, object e) { var id = c.DeviceId; _ui?.BeginInvoke(new Action(() => { AudioPlaybackConnection now; if (!Open_.TryGetValue(id, out now) || now != c) return; Log.Write("phone audio: " + c.State); Put(id, c.State == AudioPlaybackConnectionState.Opened ? PhoneState.On : PhoneState.Waiting); })); }
 
-        public static async void Set(Phone p, bool on)
+        public static void Set(Phone p, bool on) => Set(p, on, false);
+        static async void Set(Phone p, bool on, bool second)
         {
             var id = p.Id; _setting = ""; if (p.Bare != 0) { if (on) Prepare(p); else Put(id, PhoneState.Off); return; }
             AudioPlaybackConnection c; if (Open_.TryGetValue(id, out c)) { Open_.Remove(id); Drop(c); }
@@ -98,7 +99,11 @@ namespace GlassDesktop
                     default: Log.Write("phone audio: " + r.Status); Put(id, PhoneState.Failed, r.Status == AudioPlaybackConnectionOpenResultStatus.DeniedBySystem ? "Windows refused" : "Did not connect"); break;
                 }
             }
-            catch (Exception x) { Log.Write("phone audio: " + x.GetType().Name + " 0x" + x.HResult.ToString("X8")); if (!Gone(id, c)) Put(id, PhoneState.Failed, "Did not connect"); }
+            catch (Exception x) { Log.Write("phone audio: " + x.GetType().Name + " 0x" + x.HResult.ToString("X8")); if (c != null && Gone(id, c)) return;
+                // Windows can refuse right after an earlier connection was closed; a moment later it works.
+                if (!second) { await Task.Delay(1000); if (_stopped || (c != null ? Gone(id, c) : Open_.ContainsKey(id)) || Settings.Current.PhoneAudio != id) return; var now = _all.FirstOrDefault(y => y.Id == id); if (now != null) { Set(now, true, true); return; } }
+                Put(id, PhoneState.Failed, "Did not connect");
+            }
         }
         static bool Gone(string id, AudioPlaybackConnection c) { AudioPlaybackConnection now; return _stopped || !Open_.TryGetValue(id, out now) || now != c; }
         public static string Text(Phone p) => p.State == PhoneState.On ? "Connected" : p.State == PhoneState.Connecting ? p.Bare != 0 ? "Tap this PC on the phone" : "Connecting" : p.State == PhoneState.Waiting ? "Tap this PC on the phone" : p.State == PhoneState.Failed ? p.Why : "Off";
