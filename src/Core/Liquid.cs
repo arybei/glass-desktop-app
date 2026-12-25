@@ -196,9 +196,10 @@ namespace GlassDesktop
             /// Cuts the glass into a flat middle and narrow strips along the edges. Each strip shows a wider part of the picture than it covers, which is what thick glass does.
             void Shape()
             {
-                if (Cut != null) { var p = new CompositionPath(Cut); if (_path == null) _path = _comp.CreatePathGeometry(p); else _path.Path = p; if (_was == null) _glass.Clip = _comp.CreateGeometricClip(_path); } else if (_was != null) _glass.Clip = _round; _was = Cut; _edge = Edge;
+                if (Cut != null) { var p = new CompositionPath(Cut); if (_path == null) _path = _comp.CreatePathGeometry(p); else _path.Path = p; if (_was == null) _glass.Clip = _comp.CreateGeometricClip(_path); } else if (_was != null) { _glass.Clip = _round; _soft = false; } _was = Cut; _edge = Edge;
                 _bend = _look.Bend; bool bar = _r <= 0; double least = Math.Min(_w, _h), bezel = Math.Round(Math.Max(3, Math.Min(Bezel * _dpi, least * .42))), thick = (Cut != null ? 0 : _edge) * Thickness * _dpi * _bend * (bezel / (Bezel * _dpi)), r = Math.Min(_r, least / 2), most = least * .4; var size = new Vector2(_w, _h);
                 _glass.Size = _stage.Size = _filtered.Size = _light.Size = _picture.SourceSize = size; _round.Right = _w; _round.Bottom = _h; _round.TopLeftRadius = _round.TopRightRadius = _round.BottomLeftRadius = _round.BottomRightRadius = new Vector2((float)r);
+                if (Cut == null) { if (r > 0) { Line(ref _bends, 0, r); if (!_soft) { _soft = true; _glass.Clip = _comp.CreateGeometricClip(_bends); } } else if (_soft) { _soft = false; _glass.Clip = _round; } }
                 double[] at = Cuts.Select(c => Math.Round(c * bezel)).ToArray(), from = at.Select((d, i) => d + Math.Min(most, i == at.Length - 1 ? 0 : Shift(Math.Max(.03, Cuts[i]), thick, bezel))).ToArray(); int used = 0;
                 // Top and bottom strips run the whole width, the sides fill the height between them. The bar shows its lower edge only as light.
                 if (!bar && thick >= .5) for (var i = 0; i + 1 < at.Length; i++)
@@ -209,6 +210,8 @@ namespace GlassDesktop
                 }
                 for (; used < _cells.Count; used++) _cells[used].IsVisible = false; _light.IsVisible = Cut == null; if (Cut != null) return; _light.Opacity = (float)_edge; Lights(bar, r);
             }
+            CompositionPathGeometry _bends; bool _soft; readonly CompositionPathGeometry[] _lines = new CompositionPathGeometry[4];
+            void Line(ref CompositionPathGeometry g, double d, double r) { var p = new CompositionPath(new Outline(new[] { Squircle.Loop(_w, _h, r, d) })); if (g == null) g = _comp.CreatePathGeometry(p); else g.Path = p; }
             void Strip(int i, double x, double y, double w, double h, double kx, double ky, double dx, double dy)
             {
                 if (i == _cells.Count) { var n = _comp.CreateSpriteVisual(); var b = _comp.CreateSurfaceBrush(_picture); b.Stretch = CompositionStretch.None; b.HorizontalAlignmentRatio = b.VerticalAlignmentRatio = 0; n.Brush = b; _cells.Add(n); _glass.Children.InsertBelow(n, _light); }
@@ -226,9 +229,9 @@ namespace GlassDesktop
                     }
                 for (var i = 0; i < _strokes.Count; i++)
                 {
-                    var g = (CompositionRoundedRectangleGeometry)_strokes[i].Geometry; var t = i == 0 ? Math.Max(1, _dpi) : 1.5 * _dpi; double d = i == 0 ? t / 2 : (i * 1.5 - .25) * _dpi; _strokes[i].StrokeThickness = (float)t;
-                    if (bar) { g.Offset = new Vector2(-20, -20); g.Size = new Vector2(_w + 40, (float)(_h + 20 - d)); g.CornerRadius = Vector2.Zero; }
-                    else { g.Offset = new Vector2((float)d); g.Size = new Vector2((float)Math.Max(1, _w - 2 * d), (float)Math.Max(1, _h - 2 * d)); g.CornerRadius = new Vector2((float)Math.Max(0, r - d)); }
+                    var t = i == 0 ? Math.Max(1, _dpi) : 1.5 * _dpi; double d = i == 0 ? t / 2 : (i * 1.5 - .25) * _dpi; _strokes[i].StrokeThickness = (float)t;
+                    if (bar) { var g = _strokes[i].Geometry as CompositionRoundedRectangleGeometry; if (g == null) _strokes[i].Geometry = g = _comp.CreateRoundedRectangleGeometry(); g.Offset = new Vector2(-20, -20); g.Size = new Vector2(_w + 40, (float)(_h + 20 - d)); g.CornerRadius = Vector2.Zero; }
+                    else { Line(ref _lines[i], d, r); if (_strokes[i].Geometry != _lines[i]) _strokes[i].Geometry = _lines[i]; }
                 }
             }
 

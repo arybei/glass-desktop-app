@@ -1,5 +1,5 @@
 // The features of round eight. Test windows are cloaked, panels are drawn into pictures and never shown. Run a copy in an empty folder.
-using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Runtime.InteropServices; using System.Threading; using System.Windows; using System.Windows.Controls; using System.Windows.Documents; using System.Windows.Media; using System.Windows.Media.Imaging; using System.Windows.Threading; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Runtime.InteropServices; using System.Threading; using System.Windows; using System.Windows.Controls; using System.Windows.Documents; using System.Windows.Media; using System.Windows.Media.Imaging; using System.Windows.Threading; using GlassDesktop;
 static partial class FreshTest
 {
     static int _failed; static string Dir = AppDomain.CurrentDomain.BaseDirectory;

@@ -1,4 +1,4 @@
-using System; using System.Windows; using System.Windows.Controls; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Windows; using System.Windows.Controls; using GlassDesktop;
 class T : GlassWindow { T() : base(false) { HasShadow = true; Topmost = true; }
  protected override void OnSourceInitialized(EventArgs e) { base.OnSourceInitialized(e); double s; var m = Native.PrimaryMonitor(out s); var w = 700 * s; var h = 60 * s; var p = 30 * s;
   Content = new Border { Margin = new Thickness(30), CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1), BorderBrush = Theme.Current.EdgeB, Background = Theme.Current.GlassB, Child = new TextBlock { Text = "Glass test, filter " + Filtered, Foreground = Theme.Current.InkB, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };

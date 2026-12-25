@@ -27,11 +27,10 @@ namespace GlassDesktop
         internal static float[] Draw(int w, int h, double radius, int reach, Elevation e, double scale)
         {
             var l = For(e); int W = w + 2 * reach, H = h + 2 * reach; var shape = new float[W * H];
-            double r = Math.Min(radius, Math.Min(w, h) / 2.0), cx = W / 2.0, cy = H / 2.0;
+            double r = Math.Min(radius, Math.Min(w, h) / 2.0), cx = W / 2.0, cy = H / 2.0, q = Squircle.Real(w, h, r), soft = q * Squircle.Reach + 2; var bend = r <= 0 ? null : Bend(w, h, r);
             for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
             {
-                double dx = Math.Abs(x + .5 - cx) - (w / 2.0 - r), dy = Math.Abs(y + .5 - cy) - (h / 2.0 - r);
-                var d = Math.Sqrt(Math.Max(dx, 0) * Math.Max(dx, 0) + Math.Max(dy, 0) * Math.Max(dy, 0)) + Math.Min(Math.Max(dx, dy), 0) - r;
+                double u = w / 2.0 - Math.Abs(x + .5 - cx), v = h / 2.0 - Math.Abs(y + .5 - cy), d = bend == null || u > soft || v > soft ? -Math.Min(u, v) : u < -2 || v < -2 ? 9 : Off(bend, u, v);
                 shape[y * W + x] = (float)Math.Max(0, Math.Min(1, .5 - d));
             }
             var wide = Blur(shape, W, H, l.Wide * scale); var tight = Blur(shape, W, H, l.Tight * scale); var drop = (int)Math.Round(l.Drop * scale); var res = new float[W * H];
@@ -41,6 +40,19 @@ namespace GlassDesktop
                 res[i] = (float)((a + b - a * b) * (1 - shape[i]));
             }
             return res;
+        }
+        /// One corner: distances from the side and from the top, from the upper edge to the side.
+        internal static Outline.P[] Bend(double w, double h, double r) { var l = Squircle.Loop(w, h, r); var n = l.Length / 4; var o = new Outline.P[n + 2]; for (var i = 0; i < n; i++) o[i + 1] = new Outline.P(w - l[n + i].X, l[n + i].Y); o[0] = new Outline.P(1e4, 0); o[n + 1] = new Outline.P(0, 1e4); return o; }
+        /// Distance to that line, less than nothing inside.
+        internal static double Off(Outline.P[] l, double u, double v)
+        {
+            var best = 1e9; var inside = false;
+            for (var i = 0; i + 1 < l.Length; i++)
+            {
+                double ax = l[i].X, ay = l[i].Y, bx = l[i + 1].X - ax, by = l[i + 1].Y - ay, q = bx * bx + by * by, t = q <= 0 ? 0 : Math.Max(0, Math.Min(1, ((u - ax) * bx + (v - ay) * by) / q)), dx = u - ax - bx * t, dy = v - ay - by * t; best = Math.Min(best, dx * dx + dy * dy);
+                if (v >= ay && v < ay + by && u > ax + bx * (v - ay) / by) inside = true;
+            }
+            return inside ? -Math.Sqrt(best) : Math.Sqrt(best);
         }
         /// Three box blurs, which is a Gaussian to the eye, in time that does not depend on its width.
         static float[] Blur(float[] src, int w, int h, double sigma)
@@ -112,7 +124,7 @@ namespace GlassDesktop
             if (_broken || w < 2 || h < 2) return null;
             try
             {
-                Lost(); int reach = Reach(e, scale), slice = 2 * (int)Math.Ceiling(radius + For(e).Wide * 3 * scale + For(e).Drop * scale) + 1;
+                Lost(); int reach = Reach(e, scale), slice = 2 * (int)Math.Ceiling(radius * 1.25 * Squircle.Reach + For(e).Wide * 3 * scale + For(e).Drop * scale) + 1;
                 w = Math.Min(w, slice); h = Math.Min(h, slice);       // beyond this the edges are straight and can be stretched
                 var key = w + "|" + h + "|" + (int)radius + "|" + e + "|" + scale; CompositionBrush made; if (Made.TryGetValue(key, out made)) return made;
                 Device(comp); int W = w + 2 * reach, H = h + 2 * reach; var a = Draw(w, h, radius, reach, e, scale); var px = new byte[a.Length * 4];

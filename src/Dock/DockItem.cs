@@ -89,7 +89,7 @@ namespace GlassDesktop
 
         /// Letting go now would put the dragged icon in here.
         public bool Target { get => _target; set { if (_target == value) return; _target = value; InvalidateVisual(); } } bool _target; public string Content = "";
-        protected override void OnRender(DrawingContext dc) { if (_target) dc.DrawRoundedRectangle(Theme.Current.HoverB, new Pen(Theme.Current.AccentB, 2), new Rect(-1, -1, Rest + 2, Rest + 2), 12, 12); DrawIcon(dc); if (_busy && Ready) DrawRing(dc); if (_badge > 0 && Ready) DrawBadge(dc); }
+        protected override void OnRender(DrawingContext dc) { if (_target) dc.DrawSquircle(Theme.Current.HoverB, new Pen(Theme.Current.AccentB, 2), new Rect(-1, -1, Rest + 2, Rest + 2), 12); DrawIcon(dc); if (_busy && Ready) DrawRing(dc); if (_badge > 0 && Ready) DrawBadge(dc); }
         bool _busy; System.Windows.Threading.DispatcherTimer _spin; double _angle;
         /// Something is being downloaded. How much is left only the browser knows, so the ring turns instead of filling.
         public bool Busy
@@ -117,11 +117,11 @@ namespace GlassDesktop
             if (_icon != null) 
             {
                 var s = Rest * _fit; var r = new Rect((Rest - s) / 2, (Rest - s) / 2, s, s);
-                if (_tile) { const double t = Rest * Tile; dc.PushClip(new RectangleGeometry(new Rect((Rest - t) / 2, (Rest - t) / 2, t, t), t * .23, t * .23)); }
+                if (_tile) { const double t = Rest * Tile; dc.PushClip(Squircle.Shape(new Rect((Rest - t) / 2, (Rest - t) / 2, t, t), t * .23)); }
                 dc.DrawImage(_icon, r); if (_tile) dc.Pop(); return;
             }
             // An app without any icon: its initial on a plain tile.
-            dc.DrawRoundedRectangle(Theme.Current.HoverB, new Pen(Theme.Current.EdgeB, 1), new Rect(2.5, 2.5, Rest - 5, Rest - 5), 9, 9);
+            dc.DrawSquircle(Theme.Current.HoverB, new Pen(Theme.Current.EdgeB, 1), new Rect(2.5, 2.5, Rest - 5, Rest - 5), 9);
             var f = new FormattedText(string.IsNullOrEmpty(Title) ? "?" : Title.Substring(0, 1).ToUpper(), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 18, Theme.Current.SubB, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(f, new Point((Rest - f.Width) / 2, (Rest - f.Height) / 2));
         }
@@ -158,7 +158,7 @@ namespace GlassDesktop
     /// The glass tint and hairline. The geometry is changed in place, so resizing it costs no layout or redraw.
     internal sealed class DockSurface : FrameworkElement
     {
-        readonly RectangleGeometry _g = new RectangleGeometry(), _under = new RectangleGeometry();
+        readonly StreamGeometry _g = new StreamGeometry(); readonly RectangleGeometry _under = new RectangleGeometry();
         // Nearly invisible, but it catches the pointer when it is pushed to the bottom edge of the screen below the bar.
         static readonly Brush Catch = Theme.B(Color.FromArgb(1, 0, 0, 0));
         double _pen = 1; public bool Opaque;
@@ -166,7 +166,7 @@ namespace GlassDesktop
         public void Redraw(double pen) { _pen = pen; InvalidateVisual(); }
         public void Set(double x, double y, double w, double h, double r, double below)
         {
-            var i = _pen / 2; _g.Rect = new Rect(x + i, y + i, Math.Max(0, w - _pen), Math.Max(0, h - _pen)); _g.RadiusX = _g.RadiusY = r - i;
+            var i = _pen / 2; Squircle.Into(_g, new Rect(x + i, y + i, Math.Max(0, w - _pen), Math.Max(0, h - _pen)), r - i);
             _under.Rect = new Rect(x, y + h, w, below);
         }
         protected override void OnRender(DrawingContext dc)

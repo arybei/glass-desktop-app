@@ -1,4 +1,4 @@
-using System.Windows.Documents;
+using Border = GlassDesktop.Border; using System.Windows.Documents;
 // Usage: SettingsTest ui | shot light|dark | idle
 // Settings are saved next to the exe, and bin\ holds the real app: copy the exe to an empty folder and run it there. It refuses to run otherwise.
 // Raises events only: no registry, no taskbar, no focus taken.

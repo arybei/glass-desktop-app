@@ -1,5 +1,5 @@
 // The live glass over a striped window of this test: does it show what is behind and not itself, follow, let go, and fall back? Reads only pixels of its own windows.
-using System; using System.Diagnostics; using System.Linq; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Threading; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Diagnostics; using System.Linq; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Threading; using GlassDesktop;
 class LiquidTest
 {
     sealed class Pane : GlassWindow

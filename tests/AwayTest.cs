@@ -1,5 +1,5 @@
 // The real settings window over two windows of this test on the last screen: does its glass stay the same when it loses the focus and when windows behind it change places? SNAP=folder saves pictures of the area these windows cover.
-using System; using System.Linq; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Threading; using System.Runtime.InteropServices; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Linq; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Threading; using System.Runtime.InteropServices; using GlassDesktop;
 class AwayTest
 {
     [DllImport("user32")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);

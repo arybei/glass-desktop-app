@@ -33,9 +33,9 @@ namespace GlassDesktop
         }
         public static Style Ring(Thickness margin, double radius)
         {
-            var r = new FrameworkElementFactory(typeof(Rectangle));
-            r.SetValue(Shape.StrokeProperty, Theme.Current.AccentB); r.SetValue(Shape.StrokeThicknessProperty, 2.0); r.SetValue(FrameworkElement.MarginProperty, margin);
-            r.SetValue(Rectangle.RadiusXProperty, radius); r.SetValue(Rectangle.RadiusYProperty, radius);
+            var r = new FrameworkElementFactory(typeof(Border));
+            r.SetValue(Border.BorderBrushProperty, Theme.Current.AccentB); r.SetValue(Border.BorderThicknessProperty, new Thickness(2)); r.SetValue(FrameworkElement.MarginProperty, margin);
+            r.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
             var s = new Style(typeof(Control)); s.Setters.Add(new Setter(Control.TemplateProperty, new ControlTemplate(typeof(Control)) { VisualTree = r })); return s;
         }
         /// Speaker with a cross: Ui has no muted icon.

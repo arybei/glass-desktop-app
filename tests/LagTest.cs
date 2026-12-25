@@ -1,5 +1,5 @@
 // How smooth do the app and the whole screen stay with the glass? LagTest [off]. Windows of its own only; prints numbers.
-using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using System.Runtime.InteropServices; using System.Threading; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Threading; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using System.Runtime.InteropServices; using System.Threading; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Threading; using GlassDesktop;
 class LagTest
 {
     [DllImport("dwmapi")] static extern int DwmFlush();

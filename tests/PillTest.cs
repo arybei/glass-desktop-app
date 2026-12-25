@@ -1,5 +1,5 @@
 // The message pill and the bottom of the Start menu, with made-up people. On the last screen; nothing is opened, sent or removed.
-using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Threading; using System.Threading.Tasks; using System.Windows; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Media.Imaging; using System.Windows.Threading; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Threading; using System.Threading.Tasks; using System.Windows; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Media.Imaging; using System.Windows.Threading; using GlassDesktop;
 static class PillTest
 {
     static int _bad; static void Check(string n, bool ok) { if (!ok) { _bad++; Console.WriteLine("FAIL: " + n); } }

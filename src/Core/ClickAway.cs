@@ -44,8 +44,17 @@ namespace GlassDesktop
             var th = new Thread(() => { _thread = Dispatcher.CurrentDispatcher; var h = _hook = SetWindowsHookEx(14, Proc, GetModuleHandle(null), 0); ready.Set(); Dispatcher.Run(); UnhookWindowsHookEx(h); }) { IsBackground = true, Name = "Click away", Priority = ThreadPriority.Highest };
             th.Start(); ready.Wait();
         }
+        sealed class Catcher { public System.Windows.Int32Rect In; public Action<Native.POINT> Then; } static volatile Catcher _catch; static int _held;
+        /// Clicks in this part of the screen never reach Windows, "then" gets the place on release (UI thread). For copies of app menus: Windows closes the app's menu on any click it sees. Null ends it.
+        internal static void Catch(System.Windows.Int32Rect r, Action<Native.POINT> then) => _catch = then == null ? null : new Catcher { In = r, Then = then };
         static IntPtr Hook(int code, IntPtr w, ref MSLL m)
         {
+            if (code >= 0)
+            {
+                var what = (int)w; var c = _catch; var p = m.At; bool down = what == 0x201 || what == 0x204, up = what == 0x202 || what == 0x205, inside = c != null && p.X >= c.In.X && p.X < c.In.X + c.In.Width && p.Y >= c.In.Y && p.Y < c.In.Y + c.In.Height; var key = what == 0x201 || what == 0x202 ? 1 : 2;
+                if (down && inside) { _held |= key; return (IntPtr)1; }
+                if (up && (_held & key) != 0) { _held &= ~key; if (inside) _ui.BeginInvoke(new Action(() => c.Then(p))); return (IntPtr)1; }
+            }
             int msg = (int)w; if (code == 0 && !DeafForTest && (msg == 0x201 || msg == 0x204 || msg == 0x207 || msg == 0x20B) && !Ours(WindowFromPoint(m.At))) { LastForTest = "a click elsewhere"; _ui.BeginInvoke(DispatcherPriority.Input, new Action(Dismiss)); }
             return CallNextHookEx(_hook, code, w, ref m);
         }

@@ -31,9 +31,9 @@ namespace GlassDesktop
         }
         static Style Ring(double radius, double outside)
         {
-            var r = new FrameworkElementFactory(typeof(Rectangle));
-            r.SetResourceReference(Shape.StrokeProperty, "Accent"); r.SetValue(Shape.StrokeThicknessProperty, 2.0); r.SetValue(FrameworkElement.MarginProperty, new Thickness(-outside));
-            r.SetValue(Rectangle.RadiusXProperty, radius + outside); r.SetValue(Rectangle.RadiusYProperty, radius + outside);
+            var r = new FrameworkElementFactory(typeof(Border));
+            r.SetResourceReference(Border.BorderBrushProperty, "Accent"); r.SetValue(Border.BorderThicknessProperty, new Thickness(2)); r.SetValue(FrameworkElement.MarginProperty, new Thickness(-outside));
+            r.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius + outside));
             var s = new Style(typeof(Control)); s.Setters.Add(new Setter(Control.TemplateProperty, new ControlTemplate(typeof(Control)) { VisualTree = r })); return s;
         }
         public static void Focus(Control c, double radius, double outside = 0) => c.FocusVisualStyle = Ring(radius, outside);

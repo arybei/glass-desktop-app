@@ -10,7 +10,7 @@ using System.Windows.Media;
 
 namespace GlassDesktop
 {
-    internal sealed class MenuEntry { public string Text; public Action Run; public bool IsWindow, Leaves, Off, Ticked, Sub; }      // Text null = separator
+    internal sealed class MenuEntry { public string Text; public Action Run; public bool IsWindow, Leaves, Off, Ticked, Sub, Strong; public ImageSource Picture; }      // Text null = separator
 
     /// Glass context menu above a dock icon. Closes on Escape, on a choice, or when another window is activated.
     internal sealed class DockMenu : GlassWindow
@@ -18,7 +18,7 @@ namespace GlassDesktop
         [DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         readonly double _centre, _bottom; readonly StackPanel _rows = new StackPanel(); readonly Border _surface;
         readonly Tween _fade = new Tween(); readonly IntPtr _before = Native.GetForegroundWindow();
-        bool _closing;
+        bool _closing, _pictures; readonly bool _takesKeys;
         internal Int32Rect Bounds;
         /// Opens downwards from "bottom" instead of upwards, for the top bar.
         internal bool Below;
@@ -26,11 +26,11 @@ namespace GlassDesktop
         /// centre and bottom in physical screen pixels. activate:false is for tests, so they do not take the focus.
         public DockMenu(IList<MenuEntry> entries, double centre, double bottom, bool activate = true) : base(activate)
         {
-            Shadow = Elevation.Panel;
+            Shadow = Elevation.Panel; _takesKeys = activate; // Taking the keyboard would close the app menu this one stands for.
             _centre = centre; _bottom = bottom; Title = "Dock menu"; Opacity = 0;
             KeyboardNavigation.SetDirectionalNavigation(_rows, KeyboardNavigationMode.Cycle);
             KeyboardNavigation.SetTabNavigation(_rows, KeyboardNavigationMode.Cycle);
-            foreach (var e in entries) _rows.Children.Add(e.Text == null ? Separator() : Row(e));
+            foreach (var e in entries) _pictures |= e.Picture != null; foreach (var e in entries) _rows.Children.Add(e.Text == null ? Separator() : Row(e));
             _surface = Ui.Surface(14, _rows); _surface.Padding = new Thickness(7); _surface.MinWidth = 200; _surface.MaxWidth = 340; _surface.HorizontalAlignment = HorizontalAlignment.Left; _surface.VerticalAlignment = VerticalAlignment.Top;
             Content = _surface;
             Theme.Changed += Dismiss; Deactivated += (s, e) => Dismiss(); ClickAway.Watch(this, Dismiss);
@@ -39,15 +39,21 @@ namespace GlassDesktop
 
         Button Row(MenuEntry e)
         {
-            var label = Ui.Text(e.Text, Theme.Current.InkB);
+            var text = Ui.Text(e.Text, Theme.Current.InkB); if (e.Strong) text.FontWeight = FontWeights.SemiBold; FrameworkElement label = text; if (_pictures) { text.VerticalAlignment = VerticalAlignment.Center; var pic = new Image { Source = e.Picture, Width = 16, Height = 16, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center }; RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality); DockPanel.SetDock(pic, Dock.Left); label = new DockPanel { Children = { pic, text } }; }
             FrameworkElement mark = e.Sub ? StartIcons.Draw("M9 6l6 6-6 6", 14, Theme.Current.SubB) : e.Ticked ? Ui.Icon("check", 16, Theme.Current.InkB) : null; if (e.Off) label.Opacity = .45; if (mark != null) { mark.Margin = new Thickness(16, 0, 0, 0); label.VerticalAlignment = VerticalAlignment.Center; }
             var b = new Button { IsEnabled = !e.Off, Content = mark == null ? (UIElement)label : WidgetParts.Pair(label, mark), Height = 32, Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Stretch, FocusVisualStyle = null, Template = RowTemplate };
             AutomationProperties.SetName(b, e.Text);
-            b.MouseEnter += (s, a) => { b.Focus(); Point_(_rows.Children.IndexOf(b)); };
+            b.MouseEnter += (s, a) => { if (_takesKeys) b.Focus(); Point_(_rows.Children.IndexOf(b)); };
             b.GotKeyboardFocus += (s, a) => b.Background = Theme.Current.HoverB;
             b.LostKeyboardFocus += (s, a) => b.Background = Brushes.Transparent;
             b.Click += (s, a) => { Dismiss(!e.Leaves); e.Run(); };
             return b;
+        }
+        /// A click that was caught before Windows saw it, in screen pixels.
+        internal void Press(Native.POINT at)
+        {
+            if (_closing) return; var d = InputHitTest(PointFromScreen(new Point(at.X, at.Y))) as DependencyObject; while (d != null && !(d is Button)) d = VisualTreeHelper.GetParent(d);
+            if (d is Button b && b.IsEnabled) b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
         }
         /// Marks a row while another window has the keyboard.
         internal void Point_(int row) { for (var i = 0; i < _rows.Children.Count; i++) { var b = _rows.Children[i] as Button; if (b != null) b.Background = i == row && b.IsEnabled ? Theme.Current.HoverB : Brushes.Transparent; } }

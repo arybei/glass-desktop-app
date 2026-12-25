@@ -31,7 +31,7 @@ namespace GlassDesktop
         internal void Draw()
         {
             var t = Theme.Current; _skin.Fill = HasBlur ? t.GlassB : Theme.B(t.Solid); if (_line == null || _line.Color != ((SolidColorBrush)t.EdgeB).Color) _skin.Stroke = _line = new SolidColorBrush(((SolidColorBrush)t.EdgeB).Color); _line.Opacity = Math.Max(0, 1 - _drop.Speed / 260); /* the glass is a frame ahead of WPF; at speed a line would show that */ double w = _drop.PillW, h = _drop.PillH, r = Math.Min(_drop.Round, h / 2), x = _drop.RestX - w / 2, y = _drop.RestY - h / 2; _inside.Width = w; _inside.Height = h; Canvas.SetLeft(_inside, x); Canvas.SetTop(_inside, y);
-            if (_drop.Done && !_drop.Leaving) { _skin.Data = new RectangleGeometry(new Rect(x + .5, y + .5, w - 1, h - 1), r - .5, r - .5); SetGlass(x * _s, y * _s, w * _s, h * _s, r * _s); SetGlassEdge(_edge); }
+            if (_drop.Done && !_drop.Leaving) { _skin.Data = Squircle.Shape(new Rect(x + .5, y + .5, w - 1, h - 1), r - .5); SetGlass(x * _s, y * _s, w * _s, h * _s, r * _s); SetGlassEdge(_edge); }
             else
             {
                 var loops = _drop.Outlines(); var g = new StreamGeometry { FillRule = FillRule.Nonzero }; using (var c = g.Open()) foreach (var l in loops) { c.BeginFigure(new Point(l[0].X, l[0].Y), true, true); c.PolyLineTo(l.Skip(1).Select(p => new Point(p.X, p.Y)).ToList(), true, true); } g.Freeze(); _skin.Data = g;

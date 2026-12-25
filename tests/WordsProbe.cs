@@ -1,5 +1,5 @@
 // Follows Spotify's own lyrics view for a while and prints line numbers only, never the words. Closes the view again if it opened it.
-using System; using System.Linq; using System.Threading; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Media.Imaging; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Linq; using System.Threading; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Media.Imaging; using GlassDesktop;
 static class WordsProbe
 {
     [STAThread] static void Main()

@@ -15,8 +15,8 @@ namespace GlassDesktop
             protected override void OnRender(DrawingContext d)
             {
                 var t = Theme.Current; const double gap = 4; Rect At(Native.RECT r) => new Rect((r.Left - Area.Left) / Scale + gap, (r.Top - Area.Top) / Scale + gap, Math.Max(1, r.Width / Scale - 2 * gap), Math.Max(1, r.Height / Scale - 2 * gap));
-                var back = t.Solid; back.A = 110; var line = new Pen(t.OffB, 1); for (var i = 0; i < Zones.Length; i++) if (i < First || i > Last) d.DrawRoundedRectangle(Theme.B(back), line, At(Zones[i]), 10, 10);
-                if (Zones.Length == 0) return; var c = t.Accent; c.A = 90; d.DrawRoundedRectangle(Theme.B(c), new Pen(t.AccentB, 2), At(ZoneMath.Join(Zones[First], Zones[Last])), 10, 10);
+                var back = t.Solid; back.A = 110; var line = new Pen(t.OffB, 1); for (var i = 0; i < Zones.Length; i++) if (i < First || i > Last) d.DrawSquircle(Theme.B(back), line, At(Zones[i]), 10);
+                if (Zones.Length == 0) return; var c = t.Accent; c.A = 90; d.DrawSquircle(Theme.B(c), new Pen(t.AccentB, 2), At(ZoneMath.Join(Zones[First], Zones[Last])), 10);
             }
         }
         readonly Sheet _sheet = new Sheet(); IntPtr _hwnd;

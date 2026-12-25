@@ -64,7 +64,7 @@ namespace GlassDesktop
         readonly PhoneScreen _from; readonly Image _image = new Image { Stretch = Stretch.Uniform }; readonly RotateTransform _turn = new RotateTransform(); double _wide = .46; internal override bool Stays => true; internal override bool Resizes => true; internal override bool Shareable => true; internal override Size Least => new Size(180, 220);
         public PhoneScreenWindow(PhoneScreen from) : base(true, Elevation.Window, 16, "iPhone screen")
         {
-            _from = from; RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality); _image.LayoutTransform = _turn; AutomationProperties.SetName(_image, "Screen of the iPhone"); _image.SizeChanged += (s, e) => _image.Clip = new RectangleGeometry(new Rect(e.NewSize), 12, 12);
+            _from = from; RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality); _image.LayoutTransform = _turn; AutomationProperties.SetName(_image, "Screen of the iPhone"); _image.SizeChanged += (s, e) => _image.Clip = Squircle.Shape(new Rect(e.NewSize), 12);
             from.Began += Open; from.Ended += Shut; from.SoundBegan += Shut; from.Drawn += Drawn; Rebuild();
         }
         /// The volume of the phone on this PC, the same in both windows.

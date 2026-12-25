@@ -1,5 +1,5 @@
 // Do the windows swell and settle, come to rest exactly, and stay smooth? Its own windows only, on the last screen. FlowTest
-using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Linq; using System.Threading; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Media.Animation; using System.Windows.Threading; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Linq; using System.Threading; using System.Windows; using System.Windows.Controls; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Media.Animation; using System.Windows.Threading; using GlassDesktop;
 class FlowTest
 {
     static int _bad; static void Check(string n, bool ok) { Console.WriteLine((ok ? "passed: " : "FAIL: ") + n); if (!ok) _bad++; }

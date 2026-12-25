@@ -76,11 +76,11 @@ namespace GlassDesktop
             }
             bool bar = radius <= 0; double least = Math.Min(w, h), bezel = Math.Max(3, Math.Min(Liquid.Bezel * K, least * .42)), thick = Liquid.Thickness * look.Bend * bezel / Liquid.Bezel;
             int[] Map(int len, bool near, bool far) => Enumerable.Range(0, len).Select(i => { double d = i + .5, e = len - d; if (near && d < bezel) return (int)(d + Math.Min(least * .4, Liquid.Shift(d / bezel, thick, bezel))); if (far && e < bezel) return (int)(len - e - Math.Min(least * .4, Liquid.Shift(e / bezel, thick, bezel))); return i; }).Select(i => Math.Max(0, Math.Min(len - 1, i))).ToArray();
-            var mx = Map(w, !bar, !bar); var my = Map(h, !bar, true); var m = Liquid.Tone(look, icons); double r = Math.Min(radius * K, least / 2);
+            var mx = Map(w, !bar, !bar); var my = Map(h, !bar, true); var m = Liquid.Tone(look, icons); double r = Math.Min(radius * K, least / 2), soft = Squircle.Real(w, h, r) * Squircle.Reach + 2; var bend = bar ? null : Shadow.Bend(w, h, r);
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
             {
                 int s = (my[y] * w + mx[x]) * 4, o = (y * w + x) * 4; float cr = a[s + 2] / 255, cg = a[s + 1] / 255, cb = a[s] / 255; double d = h - y - .5, lit = .8;
-                if (!bar) { double px = x + .5 - w / 2.0, py = y + .5 - h / 2.0, qx = Math.Abs(px) - w / 2.0 + r, qy = Math.Abs(py) - h / 2.0 + r; d = r - Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2)) - Math.Min(Math.Max(qx, qy), 0); var g = ((x + .5) / w + (y + .5) / h) / 2; lit = g < .5 ? 1 - 1.3 * g : .35 + .74 * (g - .5); }
+                if (!bar) { double u = Math.Min(x + .5, w - x - .5), v = Math.Min(y + .5, h - y - .5); d = u > soft || v > soft ? Math.Min(u, v) : -Shadow.Off(bend, u, v); var g = ((x + .5) / w + (y + .5) / h) / 2; lit = g < .5 ? 1 - 1.3 * g : .35 + .74 * (g - .5); }
                 var light = 255 * Liquid.Specular * lit * (d < K ? .5 : d < 6 * K ? .16 * Math.Pow(1 - d / (6 * K), 2) : 0);
                 for (var c = 0; c < 3; c++) p[o + 2 - c] = (byte)Math.Max(0, Math.Min(255, 255 * (cr * m[c] + cg * m[4 + c] + cb * m[8 + c] + m[16 + c]) + light));
             }
@@ -94,8 +94,8 @@ namespace GlassDesktop
             public Scene Raw(Action<DrawingContext> draw) { Over(draw); return this; }
             public Scene Put(Piece p, double x, double y, bool shadow = true, bool glass = true)
             {
-                var at = new Rect(x, y, p.Glass.Width, p.Glass.Height); var shape = new RectangleGeometry(at, p.Radius, p.Radius);
-                if (shadow) { var s = new DrawingVisual { Effect = new BlurEffect { Radius = 34, KernelType = KernelType.Gaussian } }; using (var d = s.RenderOpen()) d.DrawRoundedRectangle(Theme.B(Color.FromArgb(_dark ? (byte)120 : (byte)70, 0, 0, 0)), null, new Rect(at.X, at.Y + 12, at.Width, at.Height), p.Radius, p.Radius); var all = new ContainerVisual(); all.Children.Add(s); var pic = Bake(all, _w, _h); Over(d => d.DrawImage(pic, new Rect(0, 0, _w, _h))); }
+                var at = new Rect(x, y, p.Glass.Width, p.Glass.Height); var shape = Squircle.Shape(at, p.Radius);
+                if (shadow) { var s = new DrawingVisual { Effect = new BlurEffect { Radius = 34, KernelType = KernelType.Gaussian } }; using (var d = s.RenderOpen()) d.DrawSquircle(Theme.B(Color.FromArgb(_dark ? (byte)120 : (byte)70, 0, 0, 0)), null, new Rect(at.X, at.Y + 12, at.Width, at.Height), p.Radius); var all = new ContainerVisual(); all.Children.Add(s); var pic = Bake(all, _w, _h); Over(d => d.DrawImage(pic, new Rect(0, 0, _w, _h))); }
                 if (glass && Settings.Current.GlassLiquid) { var b = Clear(_now, at, p.Radius, p.Icons); Over(d => { d.PushClip(shape); d.DrawImage(b, new Rect(Math.Round(at.X * K) / K, Math.Round(at.Y * K) / K, b.PixelWidth / K, b.PixelHeight / K)); d.Pop(); }); }
                 else if (glass) { var b = Behind(_now); Over(d => { d.PushClip(shape); d.DrawImage(b, new Rect(0, 0, _w, _h)); d.Pop(); }); }
                 Over(d => d.DrawImage(p.Pic, new Rect(x - p.Glass.X, y - p.Glass.Y, p.Pic.PixelWidth / K, p.Pic.PixelHeight / K))); return this;

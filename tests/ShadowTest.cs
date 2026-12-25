@@ -1,5 +1,5 @@
 // Opens a glass window many times over a white one and compares the shadow on screen with the calculated one. Only captures its own white window.
-using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Windows; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Threading; using GlassDesktop;
+using Border = GlassDesktop.Border; using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Windows; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Threading; using GlassDesktop;
 class Probe : GlassWindow
 {
     public Elevation E; public double K = 1;

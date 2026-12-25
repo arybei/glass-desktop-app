@@ -44,7 +44,7 @@ namespace GlassDesktop
         {
             var d = new DrawingGroup(); using (var c = d.Open())
             {
-                c.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 100, 100)); c.DrawRoundedRectangle(Theme.B(dark ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(30, 20, 28, 34)), new Pen(Theme.B(dark ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(34, 20, 28, 34)), 1.6), new Rect(5.8, 5.8, 88.4, 88.4), 21, 21); var n = 0;
+                c.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 100, 100)); c.DrawSquircle(Theme.B(dark ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(30, 20, 28, 34)), new Pen(Theme.B(dark ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(34, 20, 28, 34)), 1.6), new Rect(5.8, 5.8, 88.4, 88.4), 21); var n = 0;
                 foreach (var i in icons.Take(4)) { if (i != null) c.DrawImage(i, new Rect(17 + n % 2 * 35, 17 + n / 2 * 35, 31, 31)); n++; }
             }
             RenderOptions.SetBitmapScalingMode(d, BitmapScalingMode.HighQuality); var r = new DrawingImage(d); r.Freeze(); return r;

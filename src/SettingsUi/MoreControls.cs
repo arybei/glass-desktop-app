@@ -26,7 +26,7 @@ namespace GlassDesktop
         {
             var r = new Rect(RenderSize); var hue = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) }; for (var i = 0; i <= 12; i++) hue.GradientStops.Add(new GradientStop(Colours.FromHsl(i * 30 % 360, 1, .5), i / 12.0));
             var pale = new LinearGradientBrush(Color.FromArgb(0, 128, 128, 128), Color.FromRgb(128, 128, 128), 90);
-            d.DrawRoundedRectangle(hue, null, r, 8, 8); d.DrawRoundedRectangle(pale, new Pen(Theme.Current.EdgeB, 1), r, 8, 8); if (_h < 0) return;
+            d.DrawSquircle(hue, null, r, 8); d.DrawSquircle(pale, new Pen(Theme.Current.EdgeB, 1), r, 8); if (_h < 0) return;
             var at = new Point(Math.Max(8, Math.Min(r.Width - 8, _h / 359 * r.Width)), Math.Max(8, Math.Min(r.Height - 8, (1 - _s) * r.Height)));
             d.DrawEllipse(Theme.B(Colours.FromHsl(_h, _s, .5)), new Pen(Brushes.White, 2), at, 7, 7); d.DrawEllipse(null, new Pen(Theme.B(Color.FromArgb(140, 0, 0, 0)), 1), at, 8.5, 8.5);
         }
@@ -96,7 +96,7 @@ namespace GlassDesktop
             var t = Theme.Current; double left = 0; d.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
             for (var i = 0; i < _w.Length; i++)
             {
-                var right = Edge(i); var r = new Rect(left + 2.5, .5, Math.Max(1, right - left - 5), ActualHeight - 1); d.DrawRoundedRectangle(t.LineB, new Pen(t.EdgeB, 1), r, 6, 6);
+                var right = Edge(i); var r = new Rect(left + 2.5, .5, Math.Max(1, right - left - 5), ActualHeight - 1); d.DrawSquircle(t.LineB, new Pen(t.EdgeB, 1), r, 6);
                 var s = new FormattedText(Math.Round(_w[i] * 100) + "%", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Variable Text, Segoe UI"), Ui.Pt(13), t.InkB, VisualTreeHelper.GetDpi(this).PixelsPerDip); d.DrawText(s, new Point(r.X + (r.Width - s.Width) / 2, (ActualHeight - s.Height) / 2));
                 left = right;
             }

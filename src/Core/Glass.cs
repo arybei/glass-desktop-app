@@ -123,7 +123,7 @@ namespace GlassDesktop
         /// Places the blurred rounded rectangle inside the window, in physical pixels relative to the window.
         protected void SetGlass(double x, double y, double w, double h, double radius)
         {
-            if (_blur == null) return; if (_cut != null) { _blur.Clip = _comp.CreateGeometricClip(_geo); _cut = null; if (_cast != null) _cast.IsVisible = true; }
+            if (_blur == null) return; if (_cut != null) { _blur.Clip = _comp.CreateGeometricClip(_geo); _soft = false; _cut = null; if (_cast != null) _cast.IsVisible = true; }
             _qx = x; _qy = y; _qw = Math.Max(0, w); _qh = Math.Max(0, h); _qr = radius; Paint();
         }
         /// The glass and what is on it, as far as it has come.
@@ -134,14 +134,21 @@ namespace GlassDesktop
             {
                 // Never past the edge of the window, where it would be cut off.
                 double cx = _flow.AtX * w, cy = _flow.AtY * h, sx = Fits(_flow.X, x, cx, w, _ww), sy = Fits(_flow.Y, y, cy, h, _wh); radius += (Math.Max(radius, Math.Min(Math.Min(w, h) / 2, radius + 18 * _dots)) - radius) * _flow.Round;
-                if (_face != null) { _face.RenderTransform = new ScaleTransform(sx, sy, (x + cx) / _dots, (y + cy) / _dots); _face.Clip = new RectangleGeometry(new Rect(x / _dots, y / _dots, w / _dots, h / _dots), radius / sx / _dots, radius / sy / _dots); }
+                if (_face != null) { _face.RenderTransform = new ScaleTransform(sx, sy, (x + cx) / _dots, (y + cy) / _dots); _face.Clip = Squircle.Shape(new Rect(x / _dots, y / _dots, w / _dots, h / _dots), radius * 2 / (sx + sy) / _dots); }
                 x += cx * (1 - sx); y += cy * (1 - sy); w *= sx; h *= sy;
             }
             _gx = x; _gy = y; _gw = w; _gh = h; _gr = radius;
             _blur.Offset = new Vector3((float)x + _out, (float)y + _out, 0);
             _blur.Size = new Vector2((float)_gw, (float)_gh);
-            _geo.Size = _blur.Size; _geo.CornerRadius = new Vector2((float)radius, (float)radius);
+            Corners(_gw, _gh, radius);
             Cast(); Watch();
+        }
+        CompositionPathGeometry _bends; bool _soft; double _sw, _sh, _sr;
+        void Corners(double w, double h, double r)
+        {
+            if (r <= 0 || w < 2 || h < 2) { _geo.Size = _blur.Size; _geo.CornerRadius = Vector2.Zero; if (_soft) { _soft = false; _blur.Clip = _comp.CreateGeometricClip(_geo); } return; }
+            if (_bends == null || w != _sw || h != _sh || r != _sr) { _sw = w; _sh = h; _sr = r; var p = new CompositionPath(new Outline(new[] { Squircle.Loop(w, h, r) })); if (_bends == null) _bends = _comp.CreatePathGeometry(p); else _bends.Path = p; }
+            if (!_soft) { _soft = true; _blur.Clip = _comp.CreateGeometricClip(_bends); }
         }
         static double Fits(double k, double at, double c, double size, double window) => k <= 1 ? k : Math.Max(1, Math.Min(k, Math.Min(c < 1 ? k : (at + c) / c, size - c < 1 ? k : (window - at - c) / (size - c))));
         double _qx, _qy, _qw, _qh, _qr, _ww, _wh, _dots = 1; readonly Flow _flow = new Flow(); UIElement _face; bool _flows; TimeSpan _frame;
@@ -210,6 +217,8 @@ namespace GlassDesktop
             int X = (int)Math.Round(x), Y = (int)Math.Round(y), W = (int)Math.Round(w), H = (int)Math.Round(h);
             const uint f = Native.SWP_NOZORDER | Native.SWP_NOACTIVATE;
             PlaceBacking(X, Y, W, H); Native.SetWindowPos(Hwnd, IntPtr.Zero, X, Y, W, H, f);
+            // Coming from a screen with another scale, WPF resizes the window once more by itself: what would lie outside is not drawn and takes no clicks.
+            Native.RECT r; if (Native.GetWindowRect(Hwnd, out r) && (r.Width != W || r.Height != H || r.Left != X || r.Top != Y)) Native.SetWindowPos(Hwnd, IntPtr.Zero, X, Y, W, H, f);
         }
         internal IntPtr Screen => Native.MonitorFromWindow(Hwnd, 2);
         /// False puts it behind everything else, for a full-screen app.

@@ -1,7 +1,7 @@
 // Usage: BarExtrasTest ui | net | real | cost | shot light|dark song|weather|calendar|bar
 // Copy the exe out of bin before running it: it saves settings next to itself.
 // ui and shot use fakes only. net asks Open-Meteo about Berlin. real only reads the player and prints no names.
-using System;
+using Border = GlassDesktop.Border; using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;

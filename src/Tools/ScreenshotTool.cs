@@ -234,13 +234,13 @@ namespace GlassDesktop
                     if (ScreenshotTool.Contains(b, _o._s.Pointer))
                     {
                         var label = Words(all.Width + " \u00d7 " + all.Height); double lw = label.Width + 16, lh = 24, lx = ToolWindow.Clamp(r - lw, 4, Math.Max(4, w - lw - 4)), ly = e + 8; if (ly + lh > h - 4) ly = y - lh - 8 >= 4 ? y - lh - 8 : e - lh - 8;
-                        d.DrawRoundedRectangle(Plate, null, new Rect(lx, ly, lw, lh), 6, 6); d.DrawText(label, new Point(lx + 8, ly + (lh - label.Height) / 2));
+                        d.DrawSquircle(Plate, null, new Rect(lx, ly, lw, lh), 6); d.DrawText(label, new Point(lx + 8, ly + (lh - label.Height) / 2));
                     }
                 }
                 if (_o._s.Kind == ShotKind.Area && !_o._s.Dragged && ScreenshotTool.Contains(b, _o._s.Pointer))
                 {
                     var hint = Words("Drag over an area. Escape cancels."); double hw = hint.Width + 28; if (hw > w) return;
-                    d.DrawRoundedRectangle(Plate, null, new Rect((w - hw) / 2, h - 96, hw, 34), 10, 10); d.DrawText(hint, new Point((w - hint.Width) / 2, h - 96 + (34 - hint.Height) / 2));
+                    d.DrawSquircle(Plate, null, new Rect((w - hw) / 2, h - 96, hw, 34), 10); d.DrawText(hint, new Point((w - hint.Width) / 2, h - 96 + (34 - hint.Height) / 2));
                 }
             }
             FormattedText Words(string s) => new FormattedText(s, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(_o.FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 13, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
