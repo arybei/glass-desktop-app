@@ -1,17 +1,360 @@
 # Glass Desktop
 
-A glass-style dock, top bar, search, Start menu and small tools for Windows 11.
+A glass dock, top bar, Start menu, search and a set of small tools for Windows 11. Free and open source.
 
-**[Download GlassDesktop-Setup.exe](https://github.com/arybei/glass-desktop-app/releases/latest/download/GlassDesktop-Setup.exe)**
+It runs next to the normal Windows desktop. It can hide the Windows taskbar while it runs, and the taskbar comes back when you quit.
 
-1. Open the file. The app is not signed, so Windows may warn about an unknown publisher: choose "More info", then "Run anyway".
+<img src="docs/pictures/desktop-dark.png" width="830" alt="The desktop in dark mode: top bar, notes, quick panel and dock">
+
+<img src="docs/pictures/desktop-light.png" width="830" alt="The same desktop in light mode">
+
+**[Download GlassDesktop-Setup.exe](https://github.com/arybei/glass-desktop-app/releases/latest/download/GlassDesktop-Setup.exe)** for Windows 11, 64-bit
+
+The pictures on this page are drawn by the app's own windows, with made-up songs, notes, prices and files in front of a drawn background.
+
+## Contents
+
+- [Install](#install)
+- [Top bar](#top-bar): [quick panel](#quick-panel), [phone audio](#phone-audio), [song and lyrics](#song-and-lyrics), [calendar](#calendar-and-notifications), [weather](#weather), [background apps](#background-apps), [messages](#messages-in-the-bar), [drop shelf](#drop-shelf)
+- [Dock](#dock): [groups](#app-groups), [folders](#folders), [window previews](#window-previews)
+- [Start menu](#start-menu) and [search](#search)
+- [Windows](#windows): [Alt+Tab](#alttab), [overview](#window-overview), [zones](#zones), [arrange](#arrange-a-window), [stacks](#stacks), [links](#links), [Win+D](#wind), [workspaces](#workspaces), [hot corners](#hot-corners)
+- [Tools](#tools): [quick look](#quick-look), [notes](#quick-notes), [clipboard](#clipboard-history), [screenshots and recording](#screenshots-and-screen-recording), [volume](#volume), [widgets](#desktop-widgets)
+- [Coins](#coins): [chart and card](#chart-and-coin-card), [recent coins](#recent-coins), [wallets](#wallets), [trading mode](#trading-mode)
+- [Shortcuts](#shortcuts), [settings](#settings), [games](#games)
+- [What goes online](#what-goes-online)
+- [Build it yourself](#build-it-yourself)
+
+## Install
+
+1. [Download the installer](https://github.com/arybei/glass-desktop-app/releases/latest/download/GlassDesktop-Setup.exe) and open it. The app is not signed, so Windows may warn about an unknown publisher: choose "More info", then "Run anyway".
 2. Choose Install. It is installed only for you and needs no administrator rights.
 3. The settings open by themselves the first time. Later, open Glass Desktop again from the Windows search to get to them.
 
 **Coming from the zip?** Just run the installer. Your settings and notes come along if the old copy is running. You can delete the old folder afterwards.
 
-**Updates:** the app looks for a new version once a day and asks before it installs one. You can also check under Settings, System.
+**Updates:** the app looks for a new version once a day and asks before it installs one. You can also check under Settings, System, or turn this off there.
 
 **Remove:** Windows Settings, Apps, Installed apps, Glass Desktop.
 
-**Games:** quit Glass Desktop before you play something with a strict anti-cheat, such as VALORANT.
+**Memory:** about 520 MB on the PC it was measured on. Up to 300 MB of that is the list of file names for instant search, which you can turn off.
+
+## Top bar
+
+<img src="docs/pictures/top-bar.png" width="830" alt="The top bar with app name, coins, song, PC load, weather and clock">
+
+A thin bar along the top of each screen. On the left are the app in front and its window title, and your coins if you use them. On the right are the current song, PC load (processor, memory, graphics card, temperature, network), the weather, search, background apps, sound and network, and the clock.
+
+Drag the parts into the order you like under Settings, Top bar. Each one can be turned off. The bar can also hide itself until the pointer touches the top edge.
+
+### Quick panel
+
+<img src="docs/pictures/quick-panel.png" width="460" alt="The quick panel with volume sliders, switches and the current song">
+
+Click the sound and network icons. The panel has:
+
+- the main volume and the sound output
+- a volume slider for each app that plays sound, and the volume inside Spotify
+- the microphone, and the mute and deafen buttons of Discord
+- Wi-Fi, Bluetooth, night light and do not disturb
+- screenshots and screen recording
+- the current song with its buttons
+
+### Phone audio
+
+Makes the PC a Bluetooth speaker for your phone. Pair the phone in Windows first, then turn on "Phone audio" in the quick panel.
+
+This is new and still being worked on: it is in the source code, but not in version 1.0.0, and it does not play sound with every phone yet.
+
+### Song and lyrics
+
+<img src="docs/pictures/song-and-lyrics.png" width="460" alt="The song panel with cover, buttons and lyrics">
+
+Click the song in the bar for its cover, position, buttons and lyrics. The line being sung is marked and moves along with the song. With Spotify there is also its volume and a heart that saves the song to Liked Songs. The panel can take on the colours of the cover, and it keeps a list of your last 50 songs.
+
+The bar can show the line being sung in place of the title.
+
+<img src="docs/pictures/floating-lyrics.png" width="760" alt="The line being sung in large text over the desktop">
+
+Floating lyrics show the same line in large text over the desktop. Drag them anywhere; a right-click hides them.
+
+### Calendar and notifications
+
+<img src="docs/pictures/calendar-and-notifications.png" width="460" alt="The calendar with notifications above it">
+
+Click the clock for a calendar and the notifications Windows still holds, with a switch for do not disturb.
+
+### Weather
+
+<img src="docs/pictures/weather.png" width="460" alt="The weather panel">
+
+The temperature in the bar, and the next hours and days when you click it. Set the town under Settings, Top bar.
+
+### Background apps
+
+<img src="docs/pictures/background-apps.png" width="460" alt="The panel with the icons of background apps">
+
+The small arrow shows the apps that run in the background, which Windows keeps in the corner of its taskbar. Click and right-click them as usual.
+
+### Messages in the bar
+
+<img src="docs/pictures/messages-in-the-bar.png" width="830" alt="The middle of the bar grown to show a new song">
+
+The middle of the bar grows for a moment for a new song, a recording or a finished download.
+
+### Drop shelf
+
+<img src="docs/pictures/shelf.png" width="460" alt="The shelf with three files">
+
+Drag files to the top bar to park them, then drag them out again somewhere else, one by one or all together. The files stay where they are on the disk; the shelf only remembers them until the app quits.
+
+## Dock
+
+<img src="docs/pictures/dock.png" width="583" alt="The dock with app icons">
+
+Your pinned and open apps, with the real app icons. A line below an icon marks an open app. Icons grow under the pointer, and you can change the size, the spacing, the corners and how much they grow.
+
+- Drag icons to change their order. Right-click for pinning, windows and dock settings.
+- Turn the mouse wheel over an icon to change the volume of that app alone.
+- Chat apps show their number of unread messages.
+- A ring shows the progress while a browser downloads a file.
+- The dock can hide while a window is in the way.
+
+### App groups
+
+<img src="docs/pictures/dock-group.png" width="471" alt="An open group of four apps">
+
+Drop one app on another to make a group. Click the group to open it and to change its name.
+
+### Folders
+
+<img src="docs/pictures/dock-folder.png" width="703" alt="A folder opened from the dock">
+
+Put a folder in the dock to get to its files with one click.
+
+### Window previews
+
+<img src="docs/pictures/window-previews.png" width="520" alt="Live pictures of two windows above the dock">
+
+Rest the pointer on an icon to see live pictures of its windows. Click one to go there, or close it right from the picture.
+
+## Start menu
+
+<img src="docs/pictures/start-menu.png" width="680" alt="The Start menu with pinned apps">
+
+The Windows key opens a Start menu in the same glass, with your pinned apps, all apps, and the power menu. You can turn it off to keep the one from Windows. Combinations such as Win+E work as before.
+
+## Search
+
+<img src="docs/pictures/search.png" width="720" alt="Search results">
+
+Alt+Space opens search from any app. It finds apps, files, folders, settings, workspaces and commands. The file finder keeps all file names in memory, so results appear while you type. Type a path such as `C:\Users` to look inside a folder.
+
+<img src="docs/pictures/search-converter.png" width="720" alt="A conversion in the search">
+
+It also calculates and converts units and money: `10 miles in km`, `$20 to eur`, `5 sol in usd`. Enter copies the result.
+
+<img src="docs/pictures/search-emoji.png" width="720" alt="Emoji in the search">
+
+Type `:` and a word to find an emoji. Enter copies it.
+
+## Windows
+
+### Alt+Tab
+
+<img src="docs/pictures/alt-tab.png" width="830" alt="Alt+Tab with live pictures">
+
+Alt+Tab with live pictures of your windows, the last used first. You can close a window from here too.
+
+### Window overview
+
+<img src="docs/pictures/window-overview.png" width="830" alt="All open windows spread out">
+
+Ctrl+Alt+Up spreads out all open windows. Click the one you want.
+
+### Zones
+
+<img src="docs/pictures/zones.png" width="830" alt="A window being dragged into one of three zones">
+
+Hold Shift while you drag a window and let go over a zone: it fills that part of the screen. Each screen has its own zones, and you set their number and widths in the settings. Windows can return to their own zone and screen by themselves, and windows that are side by side can come to the front together.
+
+### Arrange a window
+
+<img src="docs/pictures/arrange-window.png" width="460" alt="The menu to arrange a window">
+
+Right-click an app in the dock and choose "Arrange window" to put its window in a half or a quarter of the screen, or to fill it.
+
+### Stacks
+
+<img src="docs/pictures/window-stack.png" width="830" alt="Three windows in one place with tabs above them">
+
+Several windows share one place, with tabs above them. Choose the windows under Settings, Zones. To take them apart, right-click the app in the dock and choose "Undo the stack".
+
+### Links
+
+<img src="docs/pictures/link-windows.png" width="460" alt="Choosing which windows belong together">
+
+Link windows that belong together. When one of them comes to the front, the others come with it.
+
+### Win+D
+
+Win+D puts all windows away, and pressing it again brings every one of them back where it was, in the same order.
+
+### Workspaces
+
+A workspace remembers which apps are open and where. Opening it starts what is missing and puts every window in its place. Save one under Settings, Workspaces, and open it from there or by its name in the search. See the [picture of the page](docs/SETTINGS.md#workspaces).
+
+### Hot corners
+
+Rest the pointer in a corner of the screen to open the overview, show the desktop or lock the PC. They are off until you choose something for a corner.
+
+## Tools
+
+### Quick look
+
+<img src="docs/pictures/quick-look.png" width="830" alt="A picture opened with quick look">
+
+Press Space on a file in File Explorer or on the desktop to see what is in it, without opening an app. The arrow keys go to the next file, and Space or Escape closes it.
+
+### Quick notes
+
+<img src="docs/pictures/quick-notes.png" width="720" alt="The notes window">
+
+Ctrl+Alt+N opens your notes. They are saved as you type, on this PC only.
+
+### Clipboard history
+
+<img src="docs/pictures/clipboard-history.png" width="640" alt="The list of copied texts and pictures">
+
+Ctrl+Alt+V shows what you copied. Enter pastes, Delete removes and Ctrl+P pins. The list is only in memory and is forgotten when the app quits. Copies that password managers mark as private are left out.
+
+### Screenshots and screen recording
+
+<img src="docs/pictures/screenshot-and-recording.png" width="826" alt="The panel for screenshots and recordings">
+
+Take a picture of an area, a window or the whole screen: it is copied and saved. Or record one of them as an MP4 video, with or without sound.
+
+### Volume
+
+<img src="docs/pictures/volume.png" width="460" alt="The volume under the top bar">
+
+The volume keys show a small glass display in place of the one from Windows.
+
+### Desktop widgets
+
+<img src="docs/pictures/desktop-widgets.png" width="830" alt="Widgets on the desktop">
+
+Clock, weather, calendar, song, coins, PC load and your latest note, on the desktop behind all windows. Drag them where you like.
+
+## Coins
+
+Prices only, no trading: the app never asks for a private key and cannot send anything from a wallet.
+
+Add up to 6 coins to the top bar under Settings, Coins. Large coins show their price and smaller ones their market cap.
+
+### Chart and coin card
+
+<img src="docs/pictures/coin-chart-and-card.png" width="784" alt="The chart on hover and the card of a copied coin">
+
+Rest the pointer on a coin for its chart. You choose the length of each candle in the chart itself, from one second to one day.
+
+Copy the address of a coin anywhere and a card comes up with its market cap, chart, liquidity, volume, age and holders. From there you can add it to the bar or open its page.
+
+### Recent coins
+
+<img src="docs/pictures/recent-coins.png" width="500" alt="The list of coins that were copied">
+
+The last 50 coins you copied, what they were worth then and what they are worth now.
+
+### Wallets
+
+<img src="docs/pictures/wallets.png" width="460" alt="Two wallets with their tokens">
+
+Shows the SOL and tokens in Solana wallets by their public address. It only reads.
+
+### Trading mode
+
+Ctrl+Alt+T puts J7, Axiom and Discord in their places and silences all other apps. Press it again to bring the sound back.
+
+## Shortcuts
+
+<img src="docs/pictures/shortcuts.png" width="830" alt="The list of shortcuts">
+
+Ctrl+Alt+H shows all shortcuts. Every one of these can be changed in the settings.
+
+| Keys | What they do |
+| --- | --- |
+| Windows key | Start menu |
+| Alt+Space | Search |
+| Alt+Tab | Switch windows |
+| Win+D | All windows away, and back |
+| Space on a file | Quick look |
+| Ctrl+Alt+V | Clipboard history |
+| Ctrl+Alt+N | Quick notes |
+| Ctrl+Alt+Up | Window overview |
+| Ctrl+Alt+T | Trading mode |
+| Ctrl+Alt+H | List of shortcuts |
+
+The Windows key, Alt+Tab, Win+D and Space keep their keys, but each can be turned off. Stacks, floating lyrics and recent coins have no shortcut until you set one.
+
+## Settings
+
+<img src="docs/pictures/settings-look.png" width="830" alt="The Look page of the settings">
+
+Light or dark, how clear and colourful the glass is, any accent colour or the one from your wallpaper, shadows, text size and animation speed. Almost every feature above has its own switch.
+
+<img src="docs/pictures/settings-search.png" width="830" alt="Finding a setting by name">
+
+The search in the settings finds any of them by name.
+
+**[See every settings page](docs/SETTINGS.md)**
+
+## Games
+
+Add your games under Settings, Game mode. While one of them is in front, the bar, the dock, the shortcuts and the listening for keys are off.
+
+Quit Glass Desktop before you play something with a strict anti-cheat, such as VALORANT.
+
+## What goes online
+
+No account, no ads, no tracking. The app asks these services, and only for the features you use:
+
+| Service | For | What is sent |
+| --- | --- | --- |
+| GitHub | Updates, once a day | Nothing about you |
+| Open-Meteo | Weather | The town you set |
+| LRCLIB | Lyrics | Title, artist and length of the song |
+| CoinGecko, Binance, Coinbase | Prices and charts of large coins, money conversion | Which coins or currencies |
+| Jupiter, DexScreener, GeckoTerminal | Other coins and their charts, coins whose address you copy | The name or address of the coin |
+| Solana's public server | Wallets | The public address of the wallet |
+
+As with any website, each service sees your internet address. Settings, notes, song history and copied coins are saved next to the program on your PC. The log it keeps there has no window titles, song names or typed text.
+
+## Build it yourself
+
+You need:
+
+- Windows 11
+- the C# compiler from Visual Studio or its Build Tools
+- the Windows 11 SDK, version 10.0.26100
+- [Rust](https://rustup.rs), only for the instant file search
+
+```powershell
+.\build.ps1 -Out GlassDesktop
+```
+
+```powershell
+.\files\build.ps1
+```
+
+The first builds `bin\GlassDesktop.exe`, the second puts the file finder `GlassFiles.exe` next to it. Without the second one, search uses the Windows index.
+
+[docs/CODE.md](docs/CODE.md) explains how the code is laid out, how to test it, how these pictures are drawn and how a release is made.
+
+Found a bug or have an idea? [Open an issue](https://github.com/arybei/glass-desktop-app/issues).
+
+## Licence
+
+[MIT](LICENSE): use it, change it and share it, as long as the licence stays with it.
+
+Not connected with Microsoft, Spotify, Discord or any other company named here. App icons belong to their owners.

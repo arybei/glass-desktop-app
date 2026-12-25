@@ -1,0 +1,6 @@
+using System; using System.Windows; using System.Windows.Controls; using GlassDesktop;
+class T : GlassWindow { T() : base(false) { HasShadow = true; Topmost = true; }
+ protected override void OnSourceInitialized(EventArgs e) { base.OnSourceInitialized(e); double s; var m = Native.PrimaryMonitor(out s); var w = 700 * s; var h = 60 * s; var p = 30 * s;
+  Content = new Border { Margin = new Thickness(30), CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1), BorderBrush = Theme.Current.EdgeB, Background = Theme.Current.GlassB, Child = new TextBlock { Text = "Glass test, filter " + Filtered, Foreground = Theme.Current.InkB, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+  Place(m.Left + (m.Width - w) / 2 - p, m.Top + m.Height * .5, w + 2 * p, h + 2 * p); SetGlass(p, p, w, h, 18 * s); Console.WriteLine("blur " + HasBlur + " filter " + Filtered); }
+ [STAThread] static void Main(string[] a) { var app = new Application(); if (a.Length > 1) { Settings.Current.GlassClear = int.Parse(a[1]); Settings.Current.GlassColor = int.Parse(a[2]); } Theme.Start(app.Dispatcher, a[0]); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) }; t.Tick += (s, e) => app.Shutdown(); t.Start(); app.Run(new T()); } }

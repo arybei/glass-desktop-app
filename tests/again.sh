@@ -1,0 +1,3 @@
+# Runs parts of an already built test side by side, each in an empty folder: tests/again.sh FreshTest Coins Gpu ...
+n=$1; shift; one() { d=$(mktemp -d); cp bin/$n.exe bin/$n.exe.config "$d/"; (cd "$d"; timeout 80 ./$n.exe $1 2>&1 | grep -vE "^ok " | cut -c1-400 | sed "s/^/$1: /"); mkdir -p bin/run; cp "$d"/*.png bin/run/ 2>/dev/null; }
+for t in "$@"; do one "$t" & done; wait

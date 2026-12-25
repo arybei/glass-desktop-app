@@ -1,0 +1,11 @@
+# Built programs, old versions and test output
+bin/
+target/
+*.exe
+*.pdb
+# Never upload what belongs to one PC
+settings.json*
+coins.json*
+notes*.json
+*.log
+*.bak

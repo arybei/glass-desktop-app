@@ -1,0 +1,2 @@
+Add-Type 'using System;using System.Runtime.InteropServices;public class W{[StructLayout(LayoutKind.Sequential)]public struct R{public int l,t,r,b;}[DllImport("user32")]public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr v);[DllImport("user32")]public static extern bool SystemParametersInfo(int a,int b,out R r,int c);}'
+[void][W]::SetThreadDpiAwarenessContext([IntPtr](-4)); $r=New-Object W+R; [void][W]::SystemParametersInfo(48,0,[ref]$r,0); "$($r.l),$($r.t),$($r.r),$($r.b)"

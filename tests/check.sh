@@ -1,0 +1,4 @@
+# Builds tests side by side and runs each copy in an empty folder of its own: tests/check.sh "Name args" ...   Output goes to bin/run/<Name>
+ALL=$(ls -d src/*/ | sed 's#/$##' | paste -sd,)
+one() { set -- $1; n=$1; shift; powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Out $n -Target exe -Sources "$ALL,tests/$n.cs" | grep -E "error"; [ -f bin/$n.exe ] || return; d=$(mktemp -d); cp bin/$n.exe bin/$n.exe.config "$d/"; [ -f bin/GlassFiles.exe ] && [ $n = SearchTest ] && cp bin/GlassFiles.exe "$d/"; (cd "$d"; timeout 85 ./$n.exe "$@" 2>&1 | sed "s/^/$n: /" | grep -E "FAIL|failed|passed|note|Exception|refused|timeout|at Glass" | cut -c1-300); mkdir -p bin/run; cp "$d"/*.png bin/run/ 2>/dev/null; cat "$d"/*.log 2>/dev/null | grep -iE "error|fatal" | head -5; }
+for t in "$@"; do one "$t" & done; wait
