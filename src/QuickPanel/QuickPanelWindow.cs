@@ -213,7 +213,7 @@ namespace GlassDesktop
             if (key != _phonesShown)
             {
                 _phonesShown = key; _phoneBox.Children.Clear(); if (all.Count == 0) { var pair = PanelRow.Link("phone", "Pair a phone for its audio"); pair.Click += (s, e) => Launch("ms-settings:bluetooth"); _phoneBox.Children.Add(pair); }
-                foreach (var p in all) { var id = p.Id; var row = new SwitchRow("phone", all.Count == 1 ? "Phone audio" : p.Name) { ToolTip = "Plays the sound of " + p.Name + " on this PC" }; row.Flipped += on => { var now = PhoneAudio.All.FirstOrDefault(x => x.Id == id); if (now != null) PhoneAudio.Set(now, on); }; _phoneBox.Children.Add(row); }
+                foreach (var p in all) { var id = p.Id; var row = new SwitchRow("phone", all.Count == 1 ? "Phone audio" : p.Name) { ToolTip = p.Bare != 0 ? "Turn this on, then open Settings, Bluetooth on the phone and tap the name of this PC" : "Plays the sound of " + p.Name + " on this PC" }; row.Flipped += on => { var now = PhoneAudio.All.FirstOrDefault(x => x.Id == id); if (now != null) PhoneAudio.Set(now, on); }; _phoneBox.Children.Add(row); }
             }
             for (var i = 0; i < all.Count; i++) ((SwitchRow)_phoneBox.Children[i]).Apply(true, PhoneAudio.IsOn(all[i]), PhoneAudio.Text(all[i]));
         }
