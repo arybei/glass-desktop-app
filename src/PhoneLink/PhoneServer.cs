@@ -15,13 +15,14 @@ namespace GlassDesktop
     internal sealed class Outgoing { public string Id = Guid.NewGuid().ToString("N"), Name, File, Text; public long Size; }
 
     /// Answers our iPhone app in the home network. Only while the user turned it on, only for devices in a private network, and only for messages sealed with the key from the pairing code.
-    /// What the phone may do is this list: tell its battery, give text, links, files and messages with a login code, fetch what was put out for it, and press the media and volume keys. Any thread; events come on pool threads.
+    /// What the phone may do is this list: tell its battery, give text, links, files and messages with a login code, fetch what was put out for it, press the media and volume keys, and show its screen. The part of the app that sends the screen has a key of its own that can do nothing else. Any thread; events come on pool threads.
     internal sealed class PhoneServer : IDisposable
     {
         internal const int Port = 47830, Piece = 512 << 10, MostGuests = 8, Patience = 20000; internal const long Largest = 4L << 30;
         readonly byte[] _key; readonly TcpListener _listener; readonly string _folder; int _guests; volatile bool _over; readonly object _lock = new object(); readonly List<Outgoing> _out = new List<Outgoing>(); readonly HashSet<TcpClient> _open = new HashSet<TcpClient>();
         internal readonly int At; internal Func<Dictionary<string, object>> State = () => new Dictionary<string, object>();
-        public event Action<string, int, bool> Seen; public event Action<string> TextCame, LinkCame, FileCame, CodeCame; public event Action<string, int> Pressed; public event Action Fetched;
+        /// The screen of the phone: connection and message. And: this connection is gone.
+        internal Func<object, WireMessage, WireMessage> Screen; internal Action<object> ScreenGone; public event Action<string, int, bool> Seen; public event Action<string> TextCame, LinkCame, FileCame, CodeCame; public event Action<string, int> Pressed; public event Action Fetched;
         public PhoneServer(byte[] key, string folder, int port = Port, bool onlyHere = false) { _key = key; _folder = folder; _listener = new TcpListener(onlyHere ? IPAddress.Loopback : IPAddress.Any, port); _listener.Start(8); At = ((IPEndPoint)_listener.LocalEndpoint).Port; Task.Run(Accept); }
         public void Dispose() { _over = true; try { _listener.Stop(); } catch (SocketException) { } lock (_open) foreach (var c in _open) c.Close(); }
         public List<Outgoing> Waiting { get { lock (_lock) return _out.ToList(); } }
@@ -43,17 +44,18 @@ namespace GlassDesktop
             {
                 TcpClient c; try { c = await _listener.AcceptTcpClientAsync().ConfigureAwait(false); } catch (Exception) { if (_over) return; await Task.Delay(500).ConfigureAwait(false); continue; }
                 bool near; try { near = Near(((IPEndPoint)c.Client.RemoteEndPoint).Address); } catch (SocketException) { near = false; } if (!near) { c.Close(); continue; } if (Interlocked.Increment(ref _guests) > MostGuests) { Interlocked.Decrement(ref _guests); c.Close(); continue; }
-                lock (_open) _open.Add(c); var one = c; var _ = Task.Run(async () => { try { await Serve(one).ConfigureAwait(false); } catch (Exception x) when (x is IOException || x is ObjectDisposedException || x is SocketException) { } catch (Exception x) { Log.Write("phone link: " + x.GetType().Name); } finally { lock (_open) _open.Remove(one); one.Close(); Interlocked.Decrement(ref _guests); } });
+                lock (_open) _open.Add(c); var one = c; var _ = Task.Run(async () => { try { await Serve(one).ConfigureAwait(false); } catch (Exception x) when (x is IOException || x is ObjectDisposedException || x is SocketException) { } catch (Exception x) { Log.Write("phone link: " + x.GetType().Name); } finally { ScreenGone?.Invoke(one); lock (_open) _open.Remove(one); one.Close(); Interlocked.Decrement(ref _guests); } });
             }
         }
         async Task Serve(TcpClient c)
         {
-            c.NoDelay = true; var s = c.GetStream(); var hello = Wire.Random(Wire.HelloLength); await s.WriteAsync(hello, 0, hello.Length).ConfigureAwait(false); var wire = new Wire(_key, hello);
+            c.NoDelay = true; var s = c.GetStream(); var hello = Wire.Random(Wire.HelloLength); await s.WriteAsync(hello, 0, hello.Length).ConfigureAwait(false); var wire = new Wire(_key, hello); var onlyScreen = false;
             for (var n = 0; !_over; n++)
             {
                 // The first message may already be a piece of a file. Nobody without the key gets a second one.
-                var length = Wire.Size(await Take(c, s, 4).ConfigureAwait(false), 0); if (length < 65 || length > Wire.Most) return; var plain = wire.Open(await Take(c, s, length).ConfigureAwait(false), true, n); if (plain == null) return;
-                var reply = wire.Seal(Answer(WireMessage.Unpack(plain)).Pack(), false, n); await s.WriteAsync(Wire.Size(reply.Length), 0, 4).ConfigureAwait(false); await s.WriteAsync(reply, 0, reply.Length).ConfigureAwait(false);
+                var length = Wire.Size(await Take(c, s, 4).ConfigureAwait(false), 0); if (length < 65 || length > Wire.Most) return; var sealed_ = await Take(c, s, length).ConfigureAwait(false); var plain = wire.Open(sealed_, true, n);
+                if (plain == null && n == 0) { wire = new Wire(Wire.ScreenKey(_key), hello); onlyScreen = true; plain = wire.Open(sealed_, true, 0); } if (plain == null) return;
+                var m = WireMessage.Unpack(plain); var screen = m.Text("op") == "screen" || m.Text("op") == "sound"; var answer = screen && Screen != null ? Screen(c, m) : screen || onlyScreen ? Say("ok", false, "why", "Not possible") : Answer(m); var reply = wire.Seal(answer.Pack(), false, n); await s.WriteAsync(Wire.Size(reply.Length), 0, 4).ConfigureAwait(false); await s.WriteAsync(reply, 0, reply.Length).ConfigureAwait(false);
             }
         }
         static async Task<byte[]> Take(TcpClient c, NetworkStream s, int n)

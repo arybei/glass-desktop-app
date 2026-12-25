@@ -323,7 +323,7 @@ namespace GlassDesktop
         }
         void ShowGames()
         {
-            var mine = Settings.Current.GameApps ?? new List<string>(); var open = OpenApps().Where(w => !string.IsNullOrEmpty(w.ExePath) && !w.ExePath.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase)).GroupBy(w => w.ExePath, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).Where(w => !mine.Contains(w.ExePath, StringComparer.OrdinalIgnoreCase)).ToList();
+            var mine = Settings.Current.GameApps ?? new List<string>(); var open = OpenApps().Where(w => !string.IsNullOrEmpty(w.ExePath) && !w.ExePath.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase) && !FilesApp.Is(w.AppId)).GroupBy(w => w.ExePath, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).Where(w => !mine.Contains(w.ExePath, StringComparer.OrdinalIgnoreCase)).ToList();
             var key = string.Join("|", mine) + "||" + string.Join("|", open.Select(w => w.ExePath)); if (key == _gamesShown) return; _gamesShown = key; _games.Children.Clear();
             void Head(string t) { var h = SettingsLook.Text(t, "Ink", 14, FontWeights.SemiBold); h.Margin = new Thickness(12, 12, 12, 4); _games.Children.Add(h); }
             Head("Your games"); if (mine.Count == 0) { var none = SettingsLook.Text("None yet", "Sub", 13); none.Margin = new Thickness(12, 8, 12, 8); _games.Children.Add(none); }
@@ -382,6 +382,8 @@ namespace GlassDesktop
         {
             Switch("Bar and dock on every monitor", null, () => Settings.Current.SecondMonitor, v => Settings.Current.SecondMonitor = v),
             Switch("Glass volume pop-up", "For the volume keys", () => Settings.Current.OwnVolumePopup, v => Settings.Current.OwnVolumePopup = v),
+            Switch("File explorer", "Opens folders from the dock, search and Win+E", () => Settings.Current.Files, v => Settings.Current.Files = v),
+            Choice("Explorer layout", null, new[] { "Columns with preview", "Sidebar and tabs" }, new[] { "columns", "sidebar" }, () => Settings.Current.FilesLayout, v => Settings.Current.FilesLayout = v),
             Switch("Quick look", "Press Space on a file in File Explorer or on the desktop", () => Settings.Current.QuickLook, v => Settings.Current.QuickLook = v),
             Switch("Glass Alt+Tab", "Live pictures of your windows", () => Settings.Current.GlassAltTab, v => Settings.Current.GlassAltTab = v),
             Switch("Win+D brings windows back", "Press once for the desktop, again for all your windows", () => Settings.Current.OwnShowDesktop, v => Settings.Current.OwnShowDesktop = v),
@@ -394,6 +396,9 @@ namespace GlassDesktop
             Switch("Battery levels", "Bluetooth devices in the quick panel, with a warning at 15%", () => Settings.Current.Batteries, v => Settings.Current.Batteries = v),
             Switch("Glass menus for background apps", "Apps that draw their own menu keep it", () => Settings.Current.GlassTrayMenus, v => Settings.Current.GlassTrayMenus = v),
             Switch("iPhone app", "Files, text and music keys in your home network. Search for \u201CiPhone\u201D to connect", () => Settings.Current.PhoneLink, v => Settings.Current.PhoneLink = v),
+            Switch("iPhone screen on this PC", "You start it in the iPhone app, under \u201CShow my screen\u201D", () => Settings.Current.PhoneScreen, v => Settings.Current.PhoneScreen = v),
+            Switch("iPhone sound on this PC", "Over Wi-Fi, without Bluetooth. You start it in the iPhone app, under \u201CPlay my sound\u201D", () => Settings.Current.PhoneSound, v => Settings.Current.PhoneSound = v),
+            Switch("Sound with the iPhone screen", "Takes over from Bluetooth while you share", () => Settings.Current.PhoneScreenSound, v => Settings.Current.PhoneScreenSound = v),
             Choice("Login codes", "From notifications, SMS and email. Search for \u201CLogin codes\u201D to set it up", new[] { "Off", "Click to copy", "Copy at once" }, new[] { "off", "ask", "copy" }, () => Settings.Current.LoginCodes, v => Settings.Current.LoginCodes = v),
             Row("Window overview", "Spreads out all open windows", ButtonFor("Shortcut", "Change the shortcut of the window overview", () => GoTo("Shortcuts"))),
         };

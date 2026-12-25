@@ -123,7 +123,7 @@ namespace GlassDesktop
             // delete; undo, no confirmation, silent, no error windows, but warn if it cannot go to the bin
             var o = new FileOp { Func = 3, From = file + "\0", Flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 }; var r = SHFileOperation(ref o); if (r != 0) Log.Write("recycle failed: " + r);
         });
-        public static void Reveal(string file) => Shell.RunSta(() => { Shell.AllowSetForegroundWindow(-1); using (System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\"")) { } });
+        public static void Reveal(string file) => FilesApp.Reveal(file);
     }
 
     /// Choosing the rectangle. One overlay per monitor; all coordinates in physical pixels, so different scales do not matter here.

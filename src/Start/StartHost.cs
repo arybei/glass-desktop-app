@@ -25,7 +25,7 @@ namespace GlassDesktop
         public virtual List<string> TaskbarPins() => AppCatalog.OnIconThread(() => AppCatalog.TaskbarPins()).ToList();
         public virtual void Listen(Action changed) => AppCatalog.Changed += changed;
         public virtual void Unlisten(Action changed) => AppCatalog.Changed -= changed;
-        public virtual void Launch(string id) => AppCatalog.Launch(id);
+        public virtual void Launch(string id) { if (FilesApp.On && id == FilesApp.Explorer) FilesApp.Open(null); else AppCatalog.Launch(id); }
         public virtual void Open(string target) => AppCatalog.Open(target);
         public virtual void ApplySettings() => Settings.Apply();
         public virtual void Power(PowerChoice what) => PowerActions.Run(what);

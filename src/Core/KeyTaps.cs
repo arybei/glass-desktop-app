@@ -5,7 +5,7 @@ using System.Windows.Threading;
 
 namespace GlassDesktop
 {
-    /// Space on a file and Alt+Tab, for the one keyboard hook we have. Runs on the hook's thread and must answer at once: Windows waits for it.
+    /// Space on a file, Alt+Tab, Win+D and Win+E, for the one keyboard hook we have. Runs on the hook's thread and must answer at once: Windows waits for it.
     /// Keys are only compared, never kept.
     internal static class KeyTaps
     {
@@ -17,14 +17,14 @@ namespace GlassDesktop
         const int Tab = 9, Esc = 0x1B, Space = 0x20, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E;
 
         /// Null switches a part off. All run on the ui dispatcher.
-        public static volatile Action Look; public static volatile Action LookClose; public static volatile bool LookOpen; public static volatile Action Desk;
+        public static volatile Action Look; public static volatile Action LookClose; public static volatile bool LookOpen; public static volatile Action Desk, Files;
         /// Steps through the windows: +1, -1; the arrow keys as (dx, dy); end true = take the chosen one, false = never mind.
         public static volatile Action<int> SwitchStep; public static volatile Action<int, int> SwitchMove; public static volatile Action<bool> SwitchEnd; public static volatile Action SwitchClose;
-        static volatile bool _switching; static bool _tabDown, _spaceDown, _escDown, _deskDown; static int _typed;
-        public static bool Any => Look != null || SwitchStep != null || Desk != null;
+        static volatile bool _switching; static bool _tabDown, _spaceDown, _escDown, _deskDown, _filesDown; static int _typed;
+        public static bool Any => Look != null || SwitchStep != null || Desk != null || Files != null;
         /// The switcher closed by itself (a click).
         public static void SwitchOver() => _switching = false;
-        public static void Forget() { _switching = _tabDown = _spaceDown = _escDown = _deskDown = false; }
+        public static void Forget() { _switching = _tabDown = _spaceDown = _escDown = _deskDown = _filesDown = false; }
 
         internal static Func<int, bool> Held = vk => (GetAsyncKeyState(vk) & 0x8000) != 0; internal static Func<bool> OnFiles = FilesHaveKeys; internal static Action Unmenu = () => WindowsKey.Tap(0xE8);
         /// True: Windows and the app in front do not get this key.
@@ -32,12 +32,9 @@ namespace GlassDesktop
         {
             void Post(Action a) => ui.BeginInvoke(DispatcherPriority.Input, a);
             // ---- Win+D, alone: with Ctrl it makes a new desktop, with Alt it opens the calendar
-            if (vk == 0x44)
-            {
-                if (up) { var was = _deskDown; _deskDown = false; if (was) return true; }
-                else if (_deskDown && (Held(0x5B) || Held(0x5C))) return true;      // held down
-                else { _deskDown = false; var desk = Desk; if (desk != null && !alt && (Held(0x5B) || Held(0x5C)) && !Held(0x11) && !Held(0x10)) { _deskDown = true; Unmenu(); Post(desk); return true; } }
-            }
+            if (vk == 0x44 && WithWin(ref _deskDown, Desk, up, alt, Post)) return true;
+            // ---- Win+E, alone as well
+            if (vk == 0x45 && WithWin(ref _filesDown, Files, up, alt, Post)) return true;
             // ---- Alt+Tab
             var step = SwitchStep;
             if (step != null)
@@ -77,6 +74,13 @@ namespace GlassDesktop
             if (vk == Esc && LookOpen && OnFiles()) { _escDown = true; var c = LookClose; Post(() => c?.Invoke()); return true; }
             if ((vk >= 0x30 && vk <= 0x5A || vk >= 0xBA && vk <= 0xE2) && !Held(0x11)) _typed = Environment.TickCount;
             return false;
+        }
+        /// A key together with the Windows key and nothing else. down remembers that the press was ours, so that its release is too.
+        static bool WithWin(ref bool down, Action run, bool up, bool alt, Action<Action> post)
+        {
+            if (up) { var was = down; down = false; return was; }
+            var win = Held(0x5B) || Held(0x5C); if (down && win) return true;      // held down
+            down = run != null && win && !alt && !Held(0x11) && !Held(0x10); if (!down) return false; Unmenu(); post(run); return true;
         }
         static string ClassOf(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
         internal static bool IsFiles(string window) => window == "CabinetWClass" || window == "Progman" || window == "WorkerW";

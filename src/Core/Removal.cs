@@ -13,7 +13,7 @@ namespace GlassDesktop
     {
         internal const string Entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\GlassDesktop";
         static readonly string[] Own = { "GlassDesktop.exe.config", "GlassFiles.exe", "GlassDesktop.exe.log", "GlassDesktop.exe.old", "GlassDesktop.exe.config.old", "GlassFiles.exe.old" };
-        static readonly string[] Data = { "settings.json", "settings.json.bak", "settings.json.bad", "settings.json.before-load", "notes.json", "notes.json.bak", "coins.json", "songs.json", "reminders.json", "phone.key", "mail.key", "screentime.json", "search-usage.json" };
+        static readonly string[] Data = { "settings.json", "settings.json.bak", "settings.json.bad", "settings.json.before-load", "notes.json", "notes.json.bak", "coins.json", "songs.json", "reminders.json", "phone.key", "mail.key", "screentime.json", "search-usage.json", "files.json" };
         static bool SamePath(string a, string b) => a != null && b != null && string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
         /// alone: do not touch a running copy (for tests).

@@ -71,7 +71,7 @@ namespace GlassDesktop
         }
         static void RaiseChanged() { var c = Changed; if (c != null) c(); }
 
-        public static AppEntry Find(string id) { AppEntry e; return id != null && _ix.ById.TryGetValue(id, out e) ? e : null; }
+        public static AppEntry Find(string id) { AppEntry e; if (FilesApp.Is(id)) return FilesApp.Entry; return id != null && _ix.ById.TryGetValue(id, out e) ? e : null; }
 
         /// The app that a running exe belongs to, or null.
         internal static AppEntry FindByExe(string path)
@@ -201,6 +201,7 @@ namespace GlassDesktop
         public static ImageSource GetIcon(string id, int px)
         {
             if (string.IsNullOrEmpty(id) || px <= 0) return null;
+            if (FilesApp.Is(id)) { ImageSource own; var key = "a|" + px + "|" + id; if (!Icons.TryGetValue(key, out own)) Icons[key] = own = RecycleBin.Stock(3, px); return own; }      // a folder
             return Cached("a|" + px + "|" + id, true, () =>
             {
                 var e = Find(id); Shell.IShellItem2 it = null;
@@ -252,7 +253,7 @@ namespace GlassDesktop
         /// Starts the app (new instance). Returns at once.
         public static void Launch(string id)
         {
-            if (string.IsNullOrEmpty(id)) return;
+            if (string.IsNullOrEmpty(id)) return; if (FilesApp.Is(id)) { FilesApp.Launch(); return; }
             var e = Find(id);
             Shell.RunSta(() =>
             {
@@ -275,11 +276,11 @@ namespace GlassDesktop
                 var p = TargetOf(id); if (p != null) Shell.Execute(p, null); else Log.Write("launch: nothing left to try");
             });
         }
-        /// File, folder, shell: or ms-settings: target. Returns at once.
+        /// File, folder, shell: or ms-settings: target. Returns at once. Folders open in our explorer while that is on.
         public static void Open(string pathOrUri)
         {
             if (string.IsNullOrEmpty(pathOrUri)) return;
-            Shell.RunSta(() => { Shell.AllowSetForegroundWindow(-1); Shell.Execute(pathOrUri, null); });
+            Shell.RunSta(() => { Shell.AllowSetForegroundWindow(-1); if (!FilesApp.TryOpen(pathOrUri)) Shell.Execute(pathOrUri, null); });
         }
 
         // ---- taskbar pins ----------------------------------------------------------------------------------------------

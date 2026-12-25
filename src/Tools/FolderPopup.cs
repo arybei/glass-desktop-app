@@ -120,7 +120,7 @@ namespace GlassDesktop
             if (_now?.Problem == null)
             {
                 var row = new DockPanel(); if (_now != null && _now.More > 0) { var rest = Ui.Text(_now.More.ToString("N0") + " more", t.SubB, 13); DockPanel.SetDock(rest, Dock.Right); row.Children.Add(rest); }
-                row.Children.Add(Ui.Text("Open in File Explorer", t.InkB, 13)); _more = new PanelButton(6, "Open in File Explorer") { Height = 32, Margin = new Thickness(Pad, 5, Pad, 6), Padding = new Thickness(10, 0, 10, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = row };
+                row.Children.Add(Ui.Text(FilesApp.OpenText, t.InkB, 13)); _more = new PanelButton(6, FilesApp.OpenText) { Height = 32, Margin = new Thickness(Pad, 5, Pad, 6), Padding = new Thickness(10, 0, 10, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = row };
                 _more.Click += (s, e) => { if (_folder != null) Run(_folder); }; var line = new Border { Height = 1, Background = t.LineB }; DockPanel.SetDock(_more, Dock.Bottom); DockPanel.SetDock(line, Dock.Bottom); all.Children.Add(_more); all.Children.Add(line);
             }
             if (_now == null || _now.Items.Count == 0) { var none = Ui.Text(_now == null ? "Reading the folder" : _now.Problem ?? "Nothing in this folder", t.SubB); none.HorizontalAlignment = HorizontalAlignment.Center; all.Children.Add(none); return all; }

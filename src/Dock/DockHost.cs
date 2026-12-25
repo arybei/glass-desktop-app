@@ -38,7 +38,7 @@ namespace GlassDesktop
         public virtual void Activate(IntPtr h) => WindowTracker.Activate(h);
         public virtual void Minimize(IntPtr h) => WindowTracker.Minimize(h);
         public virtual void Close(IntPtr h) => WindowTracker.Close(h);
-        public virtual void Launch(string id) { if (IsPath(id)) AppCatalog.Open(id); else AppCatalog.Launch(id); }
+        public virtual void Launch(string id) { if (FilesApp.On && id == FilesApp.Explorer && Windows.All(w => w.AppId != id)) FilesApp.Open(null); else if (IsPath(id)) AppCatalog.Open(id); else AppCatalog.Launch(id); }
         public virtual void OpenBin() => AppCatalog.Open(BinPath);
         public virtual void Listen(Action changed) { WindowTracker.Changed += changed; AppCatalog.Changed += changed; }
         public virtual void Unlisten(Action changed) { WindowTracker.Changed -= changed; AppCatalog.Changed -= changed; }
@@ -52,7 +52,7 @@ namespace GlassDesktop
         static Task _save = Task.FromResult(0);
         public virtual void SavePins(List<string> ids) { Settings.Current.DockApps = ids; Settings.Tell(); _save = _save.ContinueWith(_ => Settings.Save(), TaskScheduler.Default); }
 
-        public virtual void Open(string path) => Task.Run(() => { try { using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })) { } } catch (Exception x) { Log.Write("dock: folder: 0x" + x.HResult.ToString("X8")); } });
+        public virtual void Open(string path) => Task.Run(() => { try { if (FilesApp.TryOpen(path)) return; using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })) { } } catch (Exception x) { Log.Write("dock: folder: 0x" + x.HResult.ToString("X8")); } });
         /// Folders to show before the bin.
         public virtual List<string> Folders()
         {
@@ -108,10 +108,12 @@ namespace GlassDesktop
             var i = new QueryInfo { Size = Marshal.SizeOf(typeof(QueryInfo)) };
             return SHQueryRecycleBin(null, ref i) == 0 && i.Items > 0;
         }
-        public static ImageSource Icon(bool full, int px)
+        public static ImageSource Icon(bool full, int px) => Stock(full ? 32 : 31, px);
+        /// One of the icons Windows uses itself, by its SHSTOCKICONID. Any thread.
+        internal static ImageSource Stock(int id, int px)
         {
             var i = new StockIcon { Size = Marshal.SizeOf(typeof(StockIcon)) };
-            if (SHGetStockIconInfo(full ? 32 : 31, 0, ref i) != 0) return null;
+            if (SHGetStockIconInfo(id, 0, ref i) != 0) return null;
             if (PrivateExtractIcons(Environment.ExpandEnvironmentVariables(i.Path), i.Index, px, px, out var h, out _, 1, 0) == 0 || h == IntPtr.Zero) return null;
             try { var b = Imaging.CreateBitmapSourceFromHIcon(h, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); b.Freeze(); return b; }
             finally { DestroyIcon(h); }

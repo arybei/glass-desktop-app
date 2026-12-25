@@ -360,7 +360,7 @@ namespace GlassDesktop
                         return;
                     case HitKind.Setting: if (h.Target == SettingsPage.Ours) { Close_(false); SettingsRequested?.Invoke(); return; } AppCatalog.Open(h.Target); break;
                     case HitKind.Command: Close_(true); if (h.Act != null) { h.Act(); return; } Commands.All().FirstOrDefault(c => c.Id == h.Target)?.Run(); return;
-                    case HitKind.File: if (ctrl) Shell("explorer.exe", "/select,\"" + h.Target + "\"", null); else AppCatalog.Open(h.Target); break;
+                    case HitKind.File: if (ctrl) FilesApp.Reveal(h.Target); else AppCatalog.Open(h.Target); break;
                     case HitKind.App:
                         if (ctrl) { var app = _apps.Select(a => a.Key).FirstOrDefault(a => a.Id == h.Target); var exe = app?.ExePath; if (string.IsNullOrEmpty(exe)) Shell("shell:AppsFolder\\" + h.Target, null, "runas"); else Shell(exe, app.Args, "runas"); }
                         else AppCatalog.Launch(h.Target);

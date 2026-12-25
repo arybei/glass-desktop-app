@@ -1,4 +1,4 @@
-import Security
+import Network
 import SwiftUI
 import UIKit
 
@@ -22,7 +22,7 @@ final class Model: ObservableObject {
     @Published var progress = 0.0
     @Published var message: String?
     var dragging = false
-    private var link: Link?, files: Link?
+    private var link: Link?, files: Link?, hand: NWListener?
     private var loop: Task<Void, Never>?
 
     init() {
@@ -43,12 +43,14 @@ final class Model: ObservableObject {
         // Started by a shortcut before the first unlock, the pairing could not be read yet.
         if link == nil, state == .unpaired, let p = Store.load() { use(p) }
         guard loop == nil, link != nil else { return }
+        if let p = Store.load() { hand = Hand.give(p) }
         loop = Task { [weak self] in
             while !Task.isCancelled { await self?.look(); try? await Task.sleep(nanoseconds: 2_000_000_000) }
         }
     }
     func stop() {
         loop?.cancel(); loop = nil
+        hand?.cancel(); hand = nil
         let a = link
         Task { await a?.close() }
     }
@@ -106,24 +108,4 @@ final class Model: ObservableObject {
         }
         sending = nil
     }
-}
-
-/// The pairing is kept in the keychain of this phone.
-enum Store {
-    private static let place: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "glassdesktop", kSecAttrAccount: "pairing"]
-    static func load() -> Pairing? {
-        var q = place, out: CFTypeRef?
-        q[kSecReturnData] = true
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
-        return try? JSONDecoder().decode(Pairing.self, from: d)
-    }
-    static func save(_ p: Pairing) {
-        clear()
-        guard let d = try? JSONEncoder().encode(p) else { return }
-        var q = place
-        q[kSecValueData] = d
-        q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(q as CFDictionary, nil)
-    }
-    static func clear() { SecItemDelete(place as CFDictionary) }
 }

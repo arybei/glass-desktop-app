@@ -15,7 +15,7 @@ using Microsoft.Win32;
 ///   /quiet  no window     /update  replace the copy in /dir and start it again     /dir=X  another folder     /alone  leave running copies alone and start nothing (tests)
 static class Setup
 {
-    static readonly string[] Files = { "GlassDesktop.exe", "GlassDesktop.exe.config", "GlassFiles.exe" }, Data = { "settings.json", "notes.json", "coins.json", "songs.json", "search-usage.json" };
+    static readonly string[] Files = { "GlassDesktop.exe", "GlassDesktop.exe.config", "GlassFiles.exe" }, Data = { "settings.json", "notes.json", "coins.json", "songs.json", "search-usage.json", "files.json" };
     const string Entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\GlassDesktop"; static string _dir; static bool _alone, _update;
     static string Version { get { var v = Assembly.GetExecutingAssembly().GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; } }
     static string Exe => Path.Combine(_dir, Files[0]);

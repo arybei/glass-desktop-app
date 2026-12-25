@@ -50,7 +50,7 @@ The Glass Start menu, the shortcut for search, and the instant file search.
 
 <img src="pictures/settings-tools.png" width="830" alt="The Tools page">
 
-Switches for the bar on every monitor, the volume display, quick look, Alt+Tab, Win+D, trading mode, clipboard history, notes, notifications and the window overview.
+Switches for the bar on every monitor, the volume display, the file explorer and its layout, the iPhone app with its screen and sound, quick look, Alt+Tab, Win+D, trading mode, clipboard history, notes, notifications and the window overview.
 
 ## Zones
 

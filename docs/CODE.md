@@ -20,6 +20,7 @@ C# on .NET Framework 4.8 with WPF, written in code only: no XAML files and no pa
 | `src/Switcher`, `src/Overview` | Alt+Tab, window overview, window previews, arranging windows |
 | `src/Zones`, `src/Workspaces` | Zones, stacks, links, saved workspaces |
 | `src/Tools`, `src/Recording` | Clipboard history, screenshots, volume display, folder popup, screen recording |
+| `src/Files` | The file explorer. It runs as a process of its own (`GlassDesktop.exe --files`), only reads the settings, and asks the main program for files by name and the phone through a pipe |
 | `src/Codes` | Login codes from notifications, SMS and mail |
 | `src/PhoneLink`, `ios` | The PC side of the iPhone app, and the app itself |
 | `src/Daily` | Reminders, coin alerts, text from the screen, screen time, the Today panel |

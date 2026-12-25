@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace GlassDesktop
 {
-    /// One message between the phone and the PC: a few named values and a block of bytes. The same in ios/Sources/Wire.swift.
+    /// One message between the phone and the PC: a few named values and a block of bytes. The same in ios/Shared/Wire.swift.
     internal sealed class WireMessage
     {
         public Dictionary<string, object> Head = new Dictionary<string, object>(); public byte[] Body = new byte[0];
@@ -25,6 +25,8 @@ namespace GlassDesktop
         internal const int Most = 2 << 20, KeyLength = 32, HelloLength = 16; const byte Version = 1; readonly byte[] _code, _sign, _hello;
         public Wire(byte[] key, byte[] hello) { if (key.Length != KeyLength || hello.Length != HelloLength) throw new ArgumentException(); _code = Hmac(key, Encoding.ASCII.GetBytes("glass desktop code")); _sign = Hmac(key, Encoding.ASCII.GetBytes("glass desktop sign")); _hello = hello; }
         static byte[] Hmac(byte[] key, byte[] data) { using (var h = new HMACSHA256(key)) return h.ComputeHash(data); }
+        /// For the part of the app that sends the screen: made from the pairing key, but not the other way round.
+        internal static byte[] ScreenKey(byte[] key) => Hmac(key, Encoding.ASCII.GetBytes("glass desktop screen"));
         internal static byte[] Random(int n) { var b = new byte[n]; using (var r = RandomNumberGenerator.Create()) r.GetBytes(b); return b; }
         internal static byte[] Size(int n) => new[] { (byte)(n >> 24), (byte)(n >> 16), (byte)(n >> 8), (byte)n }; internal static int Size(byte[] b, int at) => b[at] << 24 | b[at + 1] << 16 | b[at + 2] << 8 | b[at + 3];
         byte[] Signature(bool fromPhone, int count, byte[] sealed_, int length) { using (var h = new HMACSHA256(_sign)) { var first = new[] { (byte)(fromPhone ? 'q' : 'r') }.Concat(_hello).Concat(Size(count)).ToArray(); h.TransformBlock(first, 0, first.Length, null, 0); h.TransformFinalBlock(sealed_, 0, length); return h.Hash; } }

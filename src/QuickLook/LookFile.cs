@@ -64,6 +64,6 @@ namespace GlassDesktop
             try { new UTF8Encoding(false, true).GetCharCount(b, 0, n < MostText ? n : LastWhole(b, n)); return Encoding.UTF8; } catch (DecoderFallbackException) { return Encoding.Default; }
         }
         static int LastWhole(byte[] b, int n) { while (n > 0 && (b[n - 1] & 0xC0) == 0x80) n--; return Math.Max(0, n - 1); }
-        internal static string Size(long b) { string[] u = { "bytes", "KB", "MB", "GB", "TB" }; double v = b; var k = 0; while (v >= 1024 && k < 4) { v /= 1024; k++; } return v.ToString(k == 0 || v >= 10 ? "N0" : "0.0") + " " + u[k]; }
+        internal static string Size(long b) { string[] u = { "bytes", "KB", "MB", "GB", "TB" }; double v = b; var k = 0; while (v >= 1024 && k < 4) { v /= 1024; k++; } return v.ToString(k == 0 || v >= 10 ? "N0" : "0.0") + " " + (b == 1 ? "byte" : u[k]); }
     }
 }

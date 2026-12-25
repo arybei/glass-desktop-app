@@ -100,6 +100,15 @@ namespace GlassDesktop
         /// Our app on the iPhone may connect. Off until the user opens "iPhone".
         public bool PhoneLink { get; set; }
         public string PhoneName { get; set; } = "";
+        /// The phone may show its screen here. It always starts on the phone.
+        public bool PhoneScreen { get; set; } = true;
+        /// The phone may play its sound here without its screen.
+        public bool PhoneSound { get; set; } = true;
+        /// We muted the phone's sound over Bluetooth and have not turned it on again yet.
+        public bool PhoneBluetoothMuted { get; set; }
+        /// How loud the phone plays here over Wi-Fi, 0 to 100.
+        public int PhoneVolume { get; set; } = 50;
+        public bool PhoneScreenSound { get; set; } = true;
         /// ask: a click in the top bar copies it, copy: at once, off: nothing looks for codes.
         public string LoginCodes { get; set; } = "ask";
         public bool GlassTrayMenus { get; set; } = true;
@@ -148,6 +157,10 @@ namespace GlassDesktop
         /// Like LinkedWindows, the front one first.
         public List<string> Stacks { get; set; }
         public bool QuickLook { get; set; } = true;
+        /// Folders open in our own file explorer. Off: in the one of Windows.
+        public bool Files { get; set; } = true;
+        /// How it looks: "columns" (with a preview) or "sidebar" (with tabs).
+        public string FilesLayout { get; set; } = "columns";
         public bool NotificationPanel { get; set; } = true;
         public bool QuickNotes { get; set; } = true;
         public string NotesHotkey { get; set; } = "Ctrl+Alt+N";
@@ -162,11 +175,15 @@ namespace GlassDesktop
 
         static readonly string File_ = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json");
         public static Settings Current { get; private set; } = new Settings();
+        /// The file explorer runs beside the main program and only reads: whatever is changed there stays in memory.
+        internal static bool ReadOnly;
+        /// The file was written by the main program. False: it cannot be read right now, everything stays as it is. Tells nobody.
+        internal static bool Reload() => File.Exists(File_) && Read(File_);
         public static void Load()
         {
             if (!File.Exists(File_) && !File.Exists(File_ + ".bak")) return;
             if (Read(File_) || Read(File_ + ".bak")) return;
-            LoadFailed = true;
+            LoadFailed = true; if (ReadOnly) return;
             try { File.Copy(File_, File_ + ".bad", true); } catch (Exception) { }
         }
         /// The file exists but could not be read: do not treat this as a first run.
@@ -207,12 +224,12 @@ namespace GlassDesktop
             catch (Exception x) { Log.Write("settings file unreadable: " + x.GetType().Name); return null; }
         }
         /// Keeps the settings of before beside the program, then takes over the new ones. The caller applies them.
-        public static void Replace(Settings next) { Flush(); try { Export(File_ + ".before-load"); } catch (Exception x) { Log.Write("no copy of the old settings: " + x.GetType().Name); } Current = next; }
+        public static void Replace(Settings next) { Flush(); if (!ReadOnly) try { Export(File_ + ".before-load"); } catch (Exception x) { Log.Write("no copy of the old settings: " + x.GetType().Name); } Current = next; }
         /// A file edited by hand may hold null where the program counts on a text.
         static Settings Whole(Settings s)
         {
             var d = new Settings(); s.Theme = s.Theme ?? d.Theme; s.SearchHotkey = s.SearchHotkey ?? d.SearchHotkey; s.SearchHotkeyFallback = s.SearchHotkeyFallback ?? d.SearchHotkeyFallback; s.Accent = s.Accent ?? d.Accent; s.WeatherPlace = s.WeatherPlace ?? "";
-            s.AnimationSpeed = s.AnimationSpeed ?? d.AnimationSpeed; s.DockClick = s.DockClick ?? d.DockClick;
+            s.AnimationSpeed = s.AnimationSpeed ?? d.AnimationSpeed; s.DockClick = s.DockClick ?? d.DockClick; if (s.FilesLayout != "sidebar") s.FilesLayout = d.FilesLayout;
             if (!string.IsNullOrEmpty(s.WalletAddress)) { if (s.Wallets == null || s.Wallets.Count == 0) s.Wallets = new List<WalletSpot> { new WalletSpot { Name = "Wallet 1", Address = s.WalletAddress } }; s.WalletAddress = ""; }
             foreach (var c in s.Coins ?? new List<Coin>()) if (c != null && c.Id == "pump-fun" && string.IsNullOrEmpty(c.Chain)) { c.Chain = "solana"; c.Id = "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"; }
             return s;
@@ -220,6 +237,7 @@ namespace GlassDesktop
         static readonly object SaveLock = new object();
         public static void Save()
         {
+            if (ReadOnly) return;
             lock (SaveLock) try { var t = File_ + ".tmp"; File.WriteAllText(t, new JavaScriptSerializer().Serialize(Current)); if (File.Exists(File_)) File.Replace(t, File_, File_ + ".bak", true); else File.Move(t, File_); }
             catch (Exception x) { Log.Write("settings not saved: " + x.GetType().Name); }
         }

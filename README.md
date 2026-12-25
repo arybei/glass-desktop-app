@@ -15,7 +15,7 @@ The pictures on this page are drawn by the app's own windows, with made-up songs
 ## Contents
 
 - [Install](#install)
-- [Top bar](#top-bar): [quick panel](#quick-panel), [phone audio](#phone-audio), [iPhone app](#iphone-app), [login codes](#login-codes), [song and lyrics](#song-and-lyrics), [calendar](#calendar-and-notifications), [weather](#weather), [background apps](#background-apps), [messages](#messages-in-the-bar), [drop shelf](#drop-shelf)
+- [Top bar](#top-bar): [quick panel](#quick-panel), [phone audio](#phone-audio), [iPhone app](#iphone-app), [iPhone screen and sound](#iphone-screen-and-sound), [login codes](#login-codes), [song and lyrics](#song-and-lyrics), [calendar](#calendar-and-notifications), [weather](#weather), [background apps](#background-apps), [messages](#messages-in-the-bar), [drop shelf](#drop-shelf)
 - [Dock](#dock): [groups](#app-groups), [folders](#folders), [window previews](#window-previews)
 - [Start menu](#start-menu) and [search](#search)
 - [Windows](#windows): [Alt+Tab](#alttab), [overview](#window-overview), [zones](#zones), [arrange](#arrange-a-window), [stacks](#stacks), [links](#links), [Win+D](#wind), [workspaces](#workspaces), [hot corners](#hot-corners)
@@ -74,6 +74,16 @@ New in version 1.1.0. So far it has been tried with an iPhone.
 Sends photos, files, text and links between an iPhone and the PC over your home network, and controls the music and volume of the PC from the phone. Off until you search for "iPhone" and open it. Everything is encrypted with a key that is only in the pairing code.
 
 The app is not in the App Store. [Download GlassDesktop.ipa](https://github.com/arybei/glass-desktop-app/releases/latest/download/GlassDesktop.ipa) and install it over USB with your own Apple ID, for example with [xtool](https://github.com/xtool-org/xtool). With a free Apple ID it has to be installed again every 7 days. Its code is in `ios`: `ios/build.sh` builds it on a Mac, and the GitHub workflow does the same without one.
+
+### iPhone screen and sound
+
+Shows the screen of the iPhone in a window on the PC, with the sound of its apps. In the iPhone app, tap "Show my screen", then "Start Broadcast". "Play my sound" sends only the sound, over Wi-Fi and without Bluetooth.
+
+- The window can be moved, resized and turns with the phone. Closing it ends the sharing.
+- A slider sets how loud the phone is on the PC.
+- Discord, OBS and others can pick the iPhone window and hear its sound. The same sound over Bluetooth is muted meanwhile, so nothing plays twice.
+- Everything on the phone is visible, notifications too. The microphone is never sent. Apps can hide protected films and music.
+- The PC only shows the phone. iOS does not let other devices control it.
 
 ### Login codes
 
@@ -219,6 +229,22 @@ Link windows that belong together. When one of them comes to the front, the othe
 
 Win+D puts all windows away, and pressing it again brings every one of them back where it was, in the same order.
 
+### Files
+
+Win+E and every folder you open from the dock or the search open in the file explorer of Glass Desktop. Under Settings, Tools it can show columns with a preview, or a sidebar with tabs, or be turned off; then folders open in the one of Windows, as do the Recycle Bin, phones, zip files and network places.
+
+<img src="docs/pictures/files-columns.png" width="830" alt="The file explorer with columns and a preview">
+
+It starts with a home page: your folders, the drives and the files you opened lately. The preview on the right works in every view and can be hidden with Alt+P.
+
+<img src="docs/pictures/files-home.png" width="830" alt="The home page of the file explorer">
+
+Four buttons at the top change between a list, pictures, columns and two folders side by side. Search looks through the whole PC or only this folder. Files can be dragged, copied, renamed and sent to the iPhone, and Ctrl+Z takes back the last step.
+
+<img src="docs/pictures/files-sidebar.png" width="830" alt="The file explorer with a sidebar and tabs">
+
+Useful keys: Space for quick look, F2 to rename, Ctrl+F to search, Ctrl+L to type a path, Ctrl+1 to Ctrl+4 for the views, Ctrl+T for a tab, Ctrl+H for hidden files.
+
 ### Workspaces
 
 A workspace remembers which apps are open and where. Opening it starts what is missing and puts every window in its place. Save one under Settings, Workspaces, and open it from there or by its name in the search. See the [picture of the page](docs/SETTINGS.md#workspaces).
@@ -335,6 +361,7 @@ Ctrl+Alt+H shows all shortcuts. Every one of these can be changed in the setting
 | Alt+Space | Search |
 | Alt+Tab | Switch windows |
 | Win+D | All windows away, and back |
+| Win+E | Files |
 | Space on a file | Quick look |
 | Ctrl+Alt+V | Clipboard history |
 | Ctrl+Alt+N | Quick notes |
@@ -343,7 +370,7 @@ Ctrl+Alt+H shows all shortcuts. Every one of these can be changed in the setting
 | Ctrl+Alt+O | Copy text from the screen |
 | Ctrl+Alt+H | List of shortcuts |
 
-The Windows key, Alt+Tab, Win+D and Space keep their keys, but each can be turned off. Stacks, floating lyrics, recent coins and Today have no shortcut until you set one.
+The Windows key, Alt+Tab, Win+D, Win+E and Space keep their keys, but each can be turned off. Stacks, floating lyrics, recent coins and Today have no shortcut until you set one.
 
 ## Settings
 

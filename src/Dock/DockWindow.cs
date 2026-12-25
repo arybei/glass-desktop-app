@@ -549,7 +549,7 @@ namespace GlassDesktop
         {
             var m = new List<MenuEntry>(); var line = new MenuEntry();
             if (i.Kind == DockKind.Bin) { m.Add(new MenuEntry { Text = "Open", Leaves = true, Run = () => Click(i, false) }); More(m); return m; }
-            if (i.Kind == DockKind.Folder) { m.Add(new MenuEntry { Text = "Open in File Explorer", Leaves = true, Run = () => _host.Open(i.Key) }); m.Add(new MenuEntry { Text = "Remove from dock", Run = () => _host.SaveFolders(_host.Folders().Where(f => !Same(f, i.Key)).ToList()) }); More(m); return m; }
+            if (i.Kind == DockKind.Folder) { m.Add(new MenuEntry { Text = FilesApp.OpenText, Leaves = true, Run = () => _host.Open(i.Key) }); m.Add(new MenuEntry { Text = "Remove from dock", Run = () => _host.SaveFolders(_host.Folders().Where(f => !Same(f, i.Key)).ToList()) }); More(m); return m; }
             if (i.Kind == DockKind.Group) { m.Add(new MenuEntry { Text = "Open", Leaves = true, Run = () => Click(i, false) }); m.Add(new MenuEntry { Text = "Ungroup", Run = () => ChangeGroups((p, g) => DockGroups.Dissolve(p, g, i.Key)) }); More(m); return m; }
             if (i.Windows.Count > 1)
             {

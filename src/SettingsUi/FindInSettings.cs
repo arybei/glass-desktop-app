@@ -21,7 +21,7 @@ namespace GlassDesktop
         {
             { "Look", "theme appearance colour color dark mode light blur transparency font animation" }, { "Dock", "taskbar icons folders" }, { "Top bar", "island shelf like heart history menu bar clock music song spotify lyrics cpu gpu ram weather" },
             { "Coins", "wallet balance contract address chart crypto bitcoin btc solana sol ethereum eth price token" }, { "Widgets", "desktop home screen clock calendar notes" }, { "Start and search", "windows key shortcut hotkey files" },
-            { "Tools", "trading mode axiom j7 discord mute alt tab clipboard notes volume notifications second monitor screen win d desktop" }, { "Zones", "snap stack tabs together link group windows layout side by side" }, { "Shortcuts", "hotkeys keys keyboard key bindings clipboard notes overview trading" }, { "Workspaces", "save windows apps layout" }, { "Hot corners", "edge lock overview" }, { "Game mode", "anti-cheat games off" }, { "System", "autostart startup taskbar reset quit export backup" },
+            { "Tools", "file explorer files folders win e trading mode axiom j7 discord mute alt tab clipboard notes volume notifications second monitor screen win d desktop" }, { "Zones", "snap stack tabs together link group windows layout side by side" }, { "Shortcuts", "hotkeys keys keyboard key bindings clipboard notes overview trading" }, { "Workspaces", "save windows apps layout" }, { "Hot corners", "edge lock overview" }, { "Game mode", "anti-cheat games off" }, { "System", "autostart startup taskbar reset quit export backup" },
         };
 
         static void Texts(object o, List<string> to)
@@ -117,7 +117,7 @@ namespace GlassDesktop
                 case "Coins": var c = CoinService.Chosen; return c.Count == 0 ? "None chosen" : string.Join(", ", c.Select(x => x.Symbol)) + (s.CoinsLeft ? ", on the left" : ", on the right");
                 case "Widgets": var w = DesktopWidget.Chosen; return w.Count == 0 ? "None on the desktop" : List_("", w.Select(x => DesktopWidget.NameOf(x.Kind).ToLowerInvariant()).ToArray());
                 case "Start and search": return "Search with " + Shortcut.Show(s.SearchHotkey) + (s.WindowsKeyOpensStart ? ", Glass Start menu" : ", Windows Start menu");
-                case "Tools": return List_("All off", s.GlassAltTab ? "Alt+Tab" : null, s.OwnShowDesktop ? "Win+D" : null, s.QuickLook ? "quick look" : null, s.ClipboardHistory ? "clipboard" : null, s.QuickNotes ? "notes" : null);
+                case "Tools": return List_("All off", s.GlassAltTab ? "Alt+Tab" : null, s.OwnShowDesktop ? "Win+D" : null, s.Files ? "files" : null, s.QuickLook ? "quick look" : null, s.ClipboardHistory ? "clipboard" : null, s.QuickNotes ? "notes" : null);
                 case "Zones": return !s.ZonesOn ? "Off" : "Hold Shift while dragging" + (s.ZonesTogether ? ", windows open together" : "");
                 case "Shortcuts": return Count(Keys.All.Count(k => k.On(s) && !string.IsNullOrWhiteSpace(k.Get(s))) + 1, "in use", "in use");
                 case "Workspaces": return (s.Workspaces?.Count ?? 0) == 0 ? "None saved" : Count(s.Workspaces.Count, "saved", "saved");

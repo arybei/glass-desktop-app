@@ -54,6 +54,8 @@ namespace GlassDesktop
         }
 
         readonly bool _activates;
+        /// True: Discord, OBS and others offer this window when the user shares one, and hear the sound of this program with it.
+        internal virtual bool Shareable => false;
         DesktopWindowTarget _target; SpriteVisual _blur; CompositionRoundedRectangleGeometry _geo; SpriteVisual _cast; Windows.UI.Composition.ContainerVisual _root;
         /// Set in the constructor.
         protected Elevation Shadow;
@@ -80,9 +82,9 @@ namespace GlassDesktop
         {
             base.OnSourceInitialized(e);
             Hwnd = new WindowInteropHelper(this).Handle;
-            var ex = Native.GetWindowLong(Hwnd, Native.GWL_EXSTYLE) | Native.WS_EX_TOOLWINDOW;
+            var ex = Native.GetWindowLong(Hwnd, Native.GWL_EXSTYLE) & ~(Native.WS_EX_TOOLWINDOW | Native.WS_EX_APPWINDOW) | (Shareable ? Native.WS_EX_APPWINDOW : Native.WS_EX_TOOLWINDOW);
             if (!_activates) ex |= Native.WS_EX_NOACTIVATE;
-            Native.SetWindowLong(Hwnd, Native.GWL_EXSTYLE, ex & ~Native.WS_EX_APPWINDOW);
+            Native.SetWindowLong(Hwnd, Native.GWL_EXSTYLE, ex);
             int on = 1;
             Native.DwmSetWindowAttribute(Backing, 17, ref on, 4);      // allow the host backdrop brush
             try { StartBlur(); } catch (Exception x) { System.Diagnostics.Trace.WriteLine("Glass unavailable: " + x); _blur = null; }

@@ -11,24 +11,30 @@ namespace GlassDesktop
         static TopBarWindow _bar; static DockWindow _dock; static QuickPanelWindow _panel; static SearchWindow _search; static Hotkey _hotkey; static StartWindow _start; static SettingsWindow _settings; static TrayPanel _tray; static Application _app;
 
         /// GlassDesktop.exe          start (opens the settings when already running)
-        /// GlassDesktop.exe --quit   ask the running copy to close cleanly
+        /// GlassDesktop.exe --quit   ask the running copy to close cleanly, and the file explorer with it: updates need the file free
+        /// GlassDesktop.exe --files [folder] [--select file]   the file explorer, a process of its own (FilesApp)
         [STAThread]
         static void Main(string[] args)
         {
             int watched;
             if (args.Length == 2 && args[0] == "--watch" && int.TryParse(args[1], out watched)) { Taskbar.Watch(watched); return; }
+            if (args.Length > 0 && args[0] == "--files") { FilesApp.Run(args); return; }
             if (args.Contains("--uninstall")) { Environment.ExitCode = Removal.Run(args.Contains("--quiet"), args.Contains("--data"), args.Contains("--alone")); return; }
-            bool first;
+            bool first, leave = false;
             using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Id + ".quit"))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, Id + ".show"))
             using (var mutex = new Mutex(true, Id, out first))
             {
-                if (args.Contains("--quit")) { if (!first) quit.Set(); return; }
-                if (!first) { AllowSetForegroundWindow(-1); show.Set(); return; }
-                quit.Reset(); show.Reset();
-                Run(quit, show);
-                GC.KeepAlive(mutex);
+                if (args.Contains("--quit")) { if (!first) quit.Set(); leave = true; }
+                else
+                {
+                    if (!first) { AllowSetForegroundWindow(-1); show.Set(); return; }
+                    quit.Reset(); show.Reset();
+                    Run(quit, show);
+                    GC.KeepAlive(mutex);
+                }
             }
+            if (leave) { FilesApp.Quit(9000); return; }
             if (_ending) ComeBackIfCancelled();
         }
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool AllowSetForegroundWindow(int pid);
@@ -182,12 +188,12 @@ namespace GlassDesktop
             _today = new TodayWindow { NotesRequested = OpenNotes }; _time = new ScreenTimeWindow(); _alert = new AlertWindow(); _phone = new PhoneWindow(); _codes = new CodesWindow(); LoginCodes.Tell = (code, sub, click, ms) => _island.Tell(Island.Mark(LoginCodes.Icon), code, sub, click, ms, true); PhoneLink.Tell = (icon, head, sub, click) => _island.Tell(Island.Mark(icon), head, sub, click, 4000); CoinItem.AlertRequested = _alert.Open; Batteries.Warn = b => _island.Tell(Island.Mark("M5 8h11a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2zM21 11v2"), b.Name + " battery is low", b.Level + "% left", null, 6000); CoinAlerts.Open = c => _card.Show(c.Id); Alarm.Start(); Reminders.Start(); CoinAlerts.Start();
             SearchWindow.Reminded = r => _island.Tell(Island.Mark(Alarm.Bell), r.Text, "Reminder " + ReminderText.When(r.Due, DateTime.Now)); _shots.TextRead += (head, sub) => _island.Tell(Island.Mark(ToolIcons.Text), head, sub, null, 3200, true);
         }
-        static void EndDaily() { MailWatch.Stop(); NoticeWatch.Stop(); PhoneLink.Stop(); Batteries.Stop(); AppMenus.Forget(); TodayWindow.StopWatching(); ScreenTime.Stop(); CoinAlerts.Stop(); Reminders.Stop(); Alarm.Stop(); foreach (var w in new Window[] { _today, _time, _alert, _phone, _codes }) w?.Close(); }
+        static void EndDaily() { MailWatch.Stop(); NoticeWatch.Stop(); FilesLink.Stop(); PhoneLink.Stop(); BluetoothSound.Stop(); Batteries.Stop(); AppMenus.Forget(); TodayWindow.StopWatching(); ScreenTime.Stop(); CoinAlerts.Stop(); Reminders.Stop(); Alarm.Stop(); foreach (var w in new Window[] { _today, _time, _alert, _phone, _codes }) w?.Close(); }
         static void FollowNew()
         {
-            ScreenTime.Follow(); PhoneLink.Follow(); MailWatch.Follow(); NoticeWatch.Follow(); Batteries.Follow(); TodayWindow.Follow(_today.Open); var s = Settings.Current; BindKeys(); _float.Follow(); _card.Follow(); SongWatch.Follow(); if (!s.DropShelf && _shelf.IsOpen) _shelf.Dismiss();
+            ScreenTime.Follow(); PhoneLink.Follow(); FilesLink.Follow(Settings.Current.Files); MailWatch.Follow(); NoticeWatch.Follow(); Batteries.Follow(); TodayWindow.Follow(_today.Open); var s = Settings.Current; BindKeys(); _float.Follow(); _card.Follow(); SongWatch.Follow(); if (!s.DropShelf && _shelf.IsOpen) _shelf.Dismiss();
             var want = (s.DockDownloads || s.Island) && !GameMode.Active; if (want == (_loads != null)) return; if (!want) { _loads.Dispose(); _loads = null; Ring(false); return; }
-            _loads = new Downloads(); _loads.Busy += on => _app.Dispatcher.BeginInvoke(new Action(() => Ring(on))); _loads.Finished += file => _app.Dispatcher.BeginInvoke(new Action(() => _island.Tell(Island.Mark("M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"), "Download finished", System.IO.Path.GetFileName(file), () => { using (System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\"")) { } })));
+            _loads = new Downloads(); _loads.Busy += on => _app.Dispatcher.BeginInvoke(new Action(() => Ring(on))); _loads.Finished += file => _app.Dispatcher.BeginInvoke(new Action(() => _island.Tell(Island.Mark("M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"), "Download finished", System.IO.Path.GetFileName(file), () => FilesApp.Reveal(file))));
         }
         static void Ring(bool on) { DockWindow.Downloading = on && Settings.Current.DockDownloads; foreach (var d in Docks) d.ShowDownloads(); }
         static void OpenStacks(IntPtr first) { CloseAll(_stacks); _stacks.Toggle(first); }
@@ -281,6 +287,12 @@ namespace GlassDesktop
             if (Settings.Current.QuickNotes) yield return new Command { Id = "notes", Name = "Quick notes", Info = Shortcut.Show(Settings.Current.NotesHotkey), Icon = ToolIcons.Text, Words = new[] { "notes", "memo" }, Run = OpenNotes };
             if (Settings.Current.TradingKey) yield return new Command { Id = "trading", Name = TradingMode.On ? "Turn trading mode off" : "Trading mode", Info = Shortcut.Show(Settings.Current.TradingHotkey), Icon = SpaceIcon, Words = new[] { "axiom", "j7", "mute" }, Run = TradingMode.Toggle };
             foreach (var p in PhoneAudio.All) { var one = p; yield return new Command { Id = "phone" + p.Id.GetHashCode(), Name = PhoneAudio.IsOn(p) ? "Turn phone audio off" : "Phone audio", Info = p.Name, Icon = ToolIcons.Window, Words = new[] { "phone", "iphone", "android", "bluetooth", "speaker", "sound" }, Run = () => PhoneAudio.Set(one, !PhoneAudio.IsOn(one)) }; }
+            if (FilesApp.On)
+            {
+                var open = WindowTracker.Windows.FirstOrDefault(w => FilesApp.Is(w.AppId));
+                yield return new Command { Id = "files", Name = FilesApp.Title, Info = "Win + E", Icon = FilesApp.Icon, Words = open == null ? new[] { "explorer", "folders", "new", "window" } : new[] { "explorer", "folders" }, Run = () => { if (open != null) WindowTracker.Activate(open.Handle); else FilesApp.Open(null); } };
+                if (open != null) yield return new Command { Id = "files-new", Name = "New files window", Info = "Win + E", Icon = FilesApp.Icon, Words = new[] { "explorer", "folders" }, Run = OpenFiles };
+            }
             yield return new Command { Id = "text", Name = "Copy text from the screen", Info = Shortcut.Show(Settings.Current.TextHotkey), Icon = ToolIcons.Text, Words = new[] { "ocr", "read", "recognize" }, Run = _shots.ReadText };
             yield return new Command { Id = "today", Name = "Today", Info = "Weather, reminders, coins", Icon = Alarm.Bell, Words = new[] { "reminders", "timers", "glance", "day" }, Run = OpenToday };
             if (LoginCodes.Last != null) yield return new Command { Id = "copy-code", Name = "Copy login code", Info = LoginCodes.Last, Icon = LoginCodes.Icon, Words = new[] { "code", "otp", "sms" }, Run = LoginCodes.CopyLast };
@@ -323,8 +335,8 @@ namespace GlassDesktop
         /// Our Start menu or the one of Windows, for the Windows key and the dock's button.
         static void ApplyStart()
         {
-            bool own = Settings.Current.WindowsKeyOpensStart, volume = Settings.Current.OwnVolumePopup; var quiet = GameMode.Active; bool look = Settings.Current.QuickLook, tab = Settings.Current.GlassAltTab, desk = Settings.Current.OwnShowDesktop;
-            if (own == _ownStart && volume == _ownVolume && quiet == _quiet && look == _lookOn && tab == _tabOn && desk == _deskOn) return; _deskOn = desk; KeyTaps.Desk = desk && !quiet ? Desk : (Action)null; if (!desk) ShowDesktop.Forget(); _lookOn = look; _tabOn = tab; KeyTaps.Look = look && !quiet ? _look.Toggle : (Action)null; KeyTaps.SwitchStep = tab && !quiet ? Switch : (Action<int>)null; if (quiet) { _look.Shut(); _switcher.End(false); } _ownStart = own; _ownVolume = volume; _quiet = quiet;
+            bool own = Settings.Current.WindowsKeyOpensStart, volume = Settings.Current.OwnVolumePopup; var quiet = GameMode.Active; bool look = Settings.Current.QuickLook, tab = Settings.Current.GlassAltTab, desk = Settings.Current.OwnShowDesktop, files = Settings.Current.Files;
+            if (own == _ownStart && volume == _ownVolume && quiet == _quiet && look == _lookOn && tab == _tabOn && desk == _deskOn && files == _filesOn) return; _filesOn = files; KeyTaps.Files = files && !quiet ? OpenFiles : (Action)null; _deskOn = desk; KeyTaps.Desk = desk && !quiet ? Desk : (Action)null; if (!desk) ShowDesktop.Forget(); _lookOn = look; _tabOn = tab; KeyTaps.Look = look && !quiet ? _look.Toggle : (Action)null; KeyTaps.SwitchStep = tab && !quiet ? Switch : (Action<int>)null; if (quiet) { _look.Shut(); _switcher.End(false); } _ownStart = own; _ownVolume = volume; _quiet = quiet;
             WindowsKey.Listen(_app.Dispatcher, own && !quiet ? ToggleStart : (Action)null, volume && !quiet ? VolumeKey : (Action<int>)null); if (!own) _start.Dismiss();
             foreach (var d in Docks) d.StartRequested = own ? ToggleStart : (Action)null;
         }
@@ -340,7 +352,8 @@ namespace GlassDesktop
         static void OpenFromWidget(string kind) { if (kind == "note") OpenNotes(); else if (kind == "coins") OpenPage("Coins"); else if (kind == "stats") Taskbar.OpenTaskManager(); }
         static void OpenPage(string page) { OpenSettings(); _settings.GoTo(page); }
         static void OpenNotes() { CloseAll(_notes); _notes.Toggle(); }
-        static bool _deskOn;
+        static bool _deskOn, _filesOn;
+        static void OpenFiles() { CloseAll(_settings); FilesApp.Open(null); }
         static void Desk() { CloseAll(_settings); ShowDesktop.Toggle(); }
         static void Switch(int by) { if (!_switcher.IsOpen) CloseAll(_settings); _switcher.Step(by); }
         static void SetTheme(string mode) { Theme.SetMode(mode); Settings.Current.Theme = Theme.Mode; Settings.Apply(); }

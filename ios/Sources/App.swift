@@ -1,4 +1,5 @@
 import PhotosUI
+import ReplayKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -73,6 +74,14 @@ struct MainView: View {
                     }
                 }
                 .disabled(!ready)
+                if ready {
+                    Section {
+                        Label("Show my screen", systemImage: "rectangle.on.rectangle").frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true).overlay { BroadcastButton(onlySound: false) }
+                    } footer: { Text("Everything on this phone is visible on the PC until you stop, notifications too. The sound of your apps plays there as well.") }
+                    Section {
+                        Label("Play my sound", systemImage: "speaker.wave.2").frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true).overlay { BroadcastButton(onlySound: true) }
+                    } footer: { Text("The sound of your apps on the PC, without Bluetooth. iOS calls it a screen broadcast, but no picture leaves this phone.") }
+                }
                 if ready { Section("Playing on the PC") { player } }
                 if !model.items.isEmpty { Section("From the PC") { ForEach(model.items) { ItemRow(item: $0) }.onDelete { model.items.remove(atOffsets: $0) } } }
             }
@@ -120,6 +129,28 @@ struct MainView: View {
         if ready.count < picked.count { model.message = "\(picked.count - ready.count) of the photos could not be read" }
         await model.send(files: ready)
         for r in ready { try? FileManager.default.removeItem(at: r.0.deletingLastPathComponent()) }
+    }
+}
+
+/// Apple's own button for sharing the screen, invisible on top of our row: iOS starts it only from there.
+struct BroadcastButton: UIViewRepresentable {
+    let onlySound: Bool
+    func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
+        let v = Whole()
+        v.onlySound = onlySound
+        v.showsMicrophoneButton = false
+        // The installer changes the name of the app and its parts, so look it up.
+        if let parts = Bundle.main.builtInPlugInsURL, let part = Bundle(url: parts.appendingPathComponent("Broadcast.appex")) { v.preferredExtension = part.bundleIdentifier }
+        return v
+    }
+    func updateUIView(_ v: RPSystemBroadcastPickerView, context: Context) {}
+    final class Whole: RPSystemBroadcastPickerView {
+        var onlySound = false
+        @objc private func chosen() { Hand.onlySound = onlySound }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            for case let b as UIButton in subviews { b.frame = bounds; b.setImage(nil, for: .normal); b.tintColor = .clear; b.accessibilityLabel = onlySound ? "Play my sound on the PC" : "Show my screen on the PC"; b.addTarget(self, action: #selector(chosen), for: [.touchDown, .touchUpInside]) }
+        }
     }
 }
 

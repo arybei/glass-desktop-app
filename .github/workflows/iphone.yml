@@ -12,7 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check the link
-        run: swiftc -swift-version 5 ios/Sources/Wire.swift ios/Sources/Link.swift ios/Tests/main.swift -o /tmp/check && /tmp/check ios/Tests
+        run: swiftc -swift-version 5 ios/Shared/*.swift ios/Tests/main.swift -o /tmp/check && /tmp/check ios/Tests
+      - uses: actions/upload-artifact@v4
+        with: { name: screen, path: /tmp/screen.bin, retention-days: 5 }
       - name: Build
         run: bash ios/build.sh
       - uses: actions/upload-artifact@v4

@@ -55,7 +55,7 @@ namespace GlassDesktop
     public sealed class GroupPopup : ToolWindow
     {
         const double CellW = 92, CellH = 94, Pad = 10, Head = 44; string _pin; double _x, _bottom; readonly Dictionary<string, Image> _images = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase); internal readonly List<Button> Cells = new List<Button>(); TextBox _name;
-        internal Action<string> Launch = id => { var w = WindowTracker.Windows.FirstOrDefault(x => string.Equals(x.AppId, id, StringComparison.OrdinalIgnoreCase)); if (w != null) WindowTracker.Activate(w.Handle); else if (DockHost.IsPath(id)) AppCatalog.Open(id); else AppCatalog.Launch(id); };
+        internal Action<string> Launch = id => { var w = WindowTracker.Windows.FirstOrDefault(x => string.Equals(x.AppId, id, StringComparison.OrdinalIgnoreCase)); if (w != null) WindowTracker.Activate(w.Handle); else if (FilesApp.On && id == FilesApp.Explorer) FilesApp.Open(null); else if (DockHost.IsPath(id)) AppCatalog.Open(id); else AppCatalog.Launch(id); };
         /// Changes the lists; the app saves them and shows the dock anew.
         internal Action<Action<List<string>, List<DockGroup>>> Change; internal static Func<string, string> NameOf = id => AppCatalog.Find(id)?.Name ?? System.IO.Path.GetFileNameWithoutExtension(id);
         public GroupPopup() : base(true, Elevation.Panel, 16, "Group") { Settings.Changed += Again; Rebuild(); }
