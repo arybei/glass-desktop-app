@@ -53,11 +53,11 @@ namespace GlassDesktop
     /// The three kinds of screenshot and of recording. Calling ShowAt while it is open closes it.
     public sealed class ScreenshotMenu : ToolWindow
     {
-        const double Wide = 232, Gap = 13;  const double RowH = 36, Pad = 6; readonly ScreenshotTool _tool; readonly List<Button> _rows = new List<Button>(); double _right, _top; ShotKind? _next; bool _film; readonly RecordTool _record;
+        const double Wide = 232, Gap = 13;  const double RowH = 36, Pad = 6; readonly ScreenshotTool _tool; readonly List<Button> _rows = new List<Button>(); double _right, _top; ShotKind? _next; bool _film, _read; readonly RecordTool _record;
         public ScreenshotMenu(ScreenshotTool tool, RecordTool record = null) : base(true, Elevation.Panel, 12, "Screenshot") { _tool = tool; _record = record; Rebuild(); }
         internal IReadOnlyList<Button> Rows => _rows;
         /// The top right corner, in physical pixels; kept inside that monitor.
-        public void ShowAt(double rightPx, double topPx) { if (IsOpen) { Dismiss(); return; } _right = rightPx; _top = topPx; _next = null; Rebuild(); Appear(); FocusOn(_rows[0]); }
+        public void ShowAt(double rightPx, double topPx) { if (IsOpen) { Dismiss(); return; } _right = rightPx; _top = topPx; _next = null; _read = false; Rebuild(); Appear(); FocusOn(_rows[0]); }
         protected override void Lay()
         {
             double s, h = _rows.Count * RowH + (_record == null ? 0 : Gap) + 2 * Pad + 2; var m = MonitorAt(_right - 1, _top, out s).rcMonitor; Fit(Clamp(_right - Wide * s, m.Left + 8 * s, m.Right - (Wide + 8) * s), Clamp(_top, m.Top, m.Bottom - (h + 8) * s), Wide, h, s);
@@ -72,6 +72,7 @@ namespace GlassDesktop
                 b.Click += (s, e) => { if (!IsOpen) return; _next = k; _film = film; Vanish(true, true); }; _rows.Add(b); p.Children.Add(b);
             }
             Add(ToolIcons.Area, "Select an area", ShotKind.Area); Add(ToolIcons.Window, "Select a window", ShotKind.Window); Add(null, "Whole screen", ShotKind.Screen); if (_record == null) return p;
+            var read = Row(ToolIcons.Text, "Copy text", null); read.Click += (s, e) => { if (!IsOpen) return; _read = true; Vanish(true, true); };
             p.Children.Add(new Border { Height = 1, Margin = new Thickness(10, 6, 10, 6), Background = Theme.Current.LineB });
             if (_record.IsOn) { var stop = Row("M7 7h10v10H7z", "Stop recording", null); stop.Click += (s, e) => { if (!IsOpen) return; Vanish(true); _record.Stop(); }; return p; }
             Add(ToolIcons.Area, "Record an area", ShotKind.Area, true); Add(ToolIcons.Window, "Record a window", ShotKind.Window, true); Add(null, "Record the screen", ShotKind.Screen, true);
@@ -83,7 +84,7 @@ namespace GlassDesktop
             }
         }
         /// Only once the menu is gone, or it would be in the picture.
-        protected override void OnHidden() { var k = _next; _next = null; if (k == null) return; if (_film) _tool.Choose(k.Value, r => _record.Start(k.Value, r)); else _tool.Start(k.Value); }
+        protected override void OnHidden() { var k = _next; _next = null; if (_read) { _read = false; _tool.ReadText(); return; } if (k == null) return; if (_film) _tool.Choose(k.Value, r => _record.Start(k.Value, r)); else _tool.Start(k.Value); }
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             var i = _rows.FindIndex(r => r.IsKeyboardFocused);

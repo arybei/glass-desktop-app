@@ -19,7 +19,7 @@ namespace GlassDesktop
         {
             _built = Which(); _cells.Clear(); var t = Theme.Current; var row = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var c in CoinService.Chosen) { var name = Ui.Text(c.Symbol, t.SubB, 12); name.Margin = new Thickness(row.Children.Count == 0 ? 0 : 14, 0, 5, 0); name.MaxWidth = 90; var price = Digits(Ui.Text("", t.InkB, 13)); var change = Digits(Ui.Text("", t.SubB, 12)); change.Margin = new Thickness(5, 0, 0, 0); _cells.Add(new[] { price, change }); var one = c; name.Margin = new Thickness(0, 0, 5, 0); var cell = new StackPanel { Orientation = Orientation.Horizontal, Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(row.Children.Count == 0 ? 0 : 14, 0, 0, 0), Children = { name, price, change } }; row.Children.Add(cell);
-                cell.MouseEnter += (s, e) => { var w = PresentationSource.FromVisual(cell) as System.Windows.Interop.HwndSource; if (w == null || Chart == null) return; Native.RECT r; Native.GetWindowRect(w.Handle, out r); Chart.Over(one, cell.PointToScreen(new Point(cell.ActualWidth / 2, 0)).X, r.Bottom); }; cell.MouseLeave += (s, e) => Chart?.Away(); cell.MouseWheel += (s, e) => { if (!Settings.Current.CoinHover || !SolTicks.Live(one)) return; e.Handled = true; ChartStep.Move(e.Delta); }; cell.MouseRightButtonUp += (s, e) => { e.Handled = true; Chart?.Away(); Menu(cell, Remove(one)); }; }
+                cell.MouseEnter += (s, e) => { var w = PresentationSource.FromVisual(cell) as System.Windows.Interop.HwndSource; if (w == null || Chart == null) return; Native.RECT r; Native.GetWindowRect(w.Handle, out r); Chart.Over(one, cell.PointToScreen(new Point(cell.ActualWidth / 2, 0)).X, r.Bottom); }; cell.MouseLeave += (s, e) => Chart?.Away(); cell.MouseWheel += (s, e) => { if (!Settings.Current.CoinHover || !SolTicks.Live(one)) return; e.Handled = true; ChartStep.Move(e.Delta); }; cell.MouseRightButtonUp += (s, e) => { e.Handled = true; Chart?.Away(); Menu(cell, Alert(one), Remove(one)); }; }
             Child = Button = new BarButton(row, 24, new Thickness(8, 0, 8, 0), false, () => Clicked?.Invoke()); _drag = null; Movable(row);
         }
         // ---- dragging a coin to another place in the row
@@ -50,6 +50,7 @@ namespace GlassDesktop
             var m = c.RenderTransform as System.Windows.Media.TranslateTransform; if (m == null || m.IsFrozen) c.RenderTransform = m = new System.Windows.Media.TranslateTransform(); var p = System.Windows.Media.TranslateTransform.XProperty;
             if (slide && Ui.Motion) m.BeginAnimation(p, new System.Windows.Media.Animation.DoubleAnimation(x, Ui.Time(160)) { EasingFunction = Ui.Ease }); else { m.BeginAnimation(p, null); m.X = x; }
         }
+        internal static Action<Coin> AlertRequested; internal static MenuEntry Alert(Coin c) => new MenuEntry { Text = "Set an alert", Leaves = true, Run = () => AlertRequested?.Invoke(c) };
         internal static MenuEntry Remove(Coin c) => new MenuEntry { Text = "Remove " + c.Symbol, Run = () => { Settings.Current.Coins = (Settings.Current.Coins ?? new List<Coin>()).Where(x => x.Key != c.Key).ToList(); Settings.Apply(); } };
         /// Under the bar, below the pointer.
         internal static void Menu(FrameworkElement at, params MenuEntry[] entries)

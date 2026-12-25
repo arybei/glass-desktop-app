@@ -41,7 +41,7 @@ namespace GlassDesktop
             var s = c.Id == "bitcoin" ? "BTC" : c.Id == "ethereum" ? "ETH" : c.Id == "ripple" ? "XRP" : c.Id == "dogecoin" ? "DOGE" : null; if (s == null) return;
             try { var j = Json(Get("https://api.exchange.coinbase.com/products/" + s + "-USD/stats")); var last = Num(At(j, "last")); var open = Num(At(j, "open")); if (last > 0) r[c.Key] = new CoinPrice { Usd = last.Value, Change = open > 0 ? (last - open) / open * 100 : null, At = DateTime.UtcNow }; } catch (Exception x) { Log.Write("coins, second source: " + x.GetType().Name); }
         }
-        static Dictionary<string, CoinPrice> Fetch(List<Coin> want)
+        internal static Dictionary<string, CoinPrice> Fetch(List<Coin> want)
         {
             var r = new Dictionary<string, CoinPrice>(); var plain = want.Where(c => string.IsNullOrEmpty(c.Chain)).ToList(); Exception bad = null;
             // CoinGecko refuses often. SOL is at Jupiter anyway, the large ones are at Coinbase too.

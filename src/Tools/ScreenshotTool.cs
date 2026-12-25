@@ -29,7 +29,7 @@ namespace GlassDesktop
     }
 
     /// Takes pictures of an area, a window or a monitor: clipboard, PNG file, small preview. UI thread. Costs nothing between shots.
-    public sealed class ScreenshotTool : IDisposable
+    public sealed partial class ScreenshotTool : IDisposable
     {
         readonly IShotSource _source; readonly ClipboardWorker _clip; readonly Dispatcher _ui = Dispatcher.CurrentDispatcher; ShotSession _session; ShotCard _card; bool _busy, _disposed;
         internal Func<string> Folder = PicturesFolder; internal Action<string> Recycle = ShotFiles.Recycle, Reveal = ShotFiles.Reveal, OpenFile = AppCatalog.Open;
@@ -41,7 +41,8 @@ namespace GlassDesktop
         /// Close your own menus first; what is on the screen now is in the picture. Does nothing while a shot is being taken.
         public void Start(ShotKind kind) => Choose(kind, null);
         /// `then` gets the rectangle instead of a picture being taken; null when the user gave up.
-        internal void Choose(ShotKind kind, Action<Int32Rect> then)
+        internal void Choose(ShotKind kind, Action<Int32Rect> then) => Pick(kind, then == null ? Finish : (Action<List<ShotScreen>, Int32Rect>)((s, r) => then(r)));
+        void Pick(ShotKind kind, Action<List<ShotScreen>, Int32Rect> then)
         {
             if (IsActive || _disposed) return; _busy = true; _card?.Away();
             Task.Run(() =>
@@ -52,8 +53,8 @@ namespace GlassDesktop
                 _busy = false; if (_disposed) return;
                 if (t.IsFaulted || t.Result.Item1.Count == 0) { Log.Write("screenshot failed: " + t.Exception?.GetBaseException().GetType().Name); return; }
                 var screens = t.Result.Item1; var p = t.Result.Item3;
-                if (kind == ShotKind.Screen) { if (then != null) { then((screens.FirstOrDefault(s => Contains(s.Bounds, p)) ?? screens[0]).Bounds); return; } Finish(screens, (screens.FirstOrDefault(s => Contains(s.Bounds, p)) ?? screens[0]).Bounds); return; }
-                _session = new ShotSession(kind, screens, t.Result.Item2, p, r => { _session = null; if (r != null) { if (then != null) then(r.Value); else Finish(screens, r.Value); } }); _session.Open();
+                if (kind == ShotKind.Screen) { then(screens, (screens.FirstOrDefault(s => Contains(s.Bounds, p)) ?? screens[0]).Bounds); return; }
+                _session = new ShotSession(kind, screens, t.Result.Item2, p, r => { _session = null; if (r != null) then(screens, r.Value); }); _session.Open();
             })));
         }
         internal static bool Contains(Int32Rect r, Native.POINT p) => p.X >= r.X && p.Y >= r.Y && p.X < r.X + r.Width && p.Y < r.Y + r.Height;

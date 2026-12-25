@@ -1,0 +1,30 @@
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the link
+        run: swiftc -swift-version 5 ios/Sources/Wire.swift ios/Sources/Link.swift ios/Tests/main.swift -o /tmp/check && /tmp/check ios/Tests
+      - name: Build
+        run: bash ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: GlassDesktop-iPhone, path: ios/out/GlassDesktop.ipa, retention-days: 30 }
+      - name: Look at it
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r in json.load(sys.stdin)['devices'].items() if 'iOS' in r[0] for d in r[1] if d['name'].startswith('iPhone')][0])")
+          xcrun simctl boot $id; xcrun simctl bootstatus $id -b > /dev/null
+          xcrun simctl install $id ios/out/Simulator/GlassDesktop.app
+          xcrun simctl launch $id app.glassdesktop.phone; sleep 6; xcrun simctl io $id screenshot pair.png
+          xcrun simctl terminate $id app.glassdesktop.phone; xcrun simctl launch $id app.glassdesktop.phone -sample; sleep 5; xcrun simctl io $id screenshot main.png
+          xcrun simctl ui $id appearance dark; sleep 2; xcrun simctl io $id screenshot dark.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: '*.png', retention-days: 5, if-no-files-found: ignore }

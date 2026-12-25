@@ -142,7 +142,7 @@ namespace GlassDesktop
         public static void Send(TrayIcon i, Click c)
         {
             if (i.Message == 0 || !IsWindow(i.Window)) return;
-            int pid; GetWindowThreadProcessId(i.Window, out pid); AllowSetForegroundWindow(pid); Native.POINT p; GetCursorPos(out p);
+            int pid; GetWindowThreadProcessId(i.Window, out pid); AllowSetForegroundWindow(pid); if (c != Click.Double) AppMenus.Expect(pid); Native.POINT p; GetCursorPos(out p);
             foreach (var m in Messages(c, i.Version))
             {
                 var at = new IntPtr((p.Y << 16) | (p.X & 0xFFFF));

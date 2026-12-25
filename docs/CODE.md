@@ -20,6 +20,9 @@ C# on .NET Framework 4.8 with WPF, written in code only: no XAML files and no pa
 | `src/Switcher`, `src/Overview` | Alt+Tab, window overview, window previews, arranging windows |
 | `src/Zones`, `src/Workspaces` | Zones, stacks, links, saved workspaces |
 | `src/Tools`, `src/Recording` | Clipboard history, screenshots, volume display, folder popup, screen recording |
+| `src/Codes` | Login codes from notifications, SMS and mail |
+| `src/PhoneLink`, `ios` | The PC side of the iPhone app, and the app itself |
+| `src/Daily` | Reminders, coin alerts, text from the screen, screen time, the Today panel |
 | `src/QuickLook`, `src/Notes`, `src/Notifications`, `src/Widgets` | One feature each |
 | `src/Extras` | Floating lyrics, drop shelf, middle of the bar, coin charts, downloads, trading mode |
 | `src/SettingsUi` | The settings window |

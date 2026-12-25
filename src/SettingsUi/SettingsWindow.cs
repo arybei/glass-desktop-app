@@ -389,6 +389,12 @@ namespace GlassDesktop
             Switch("Clipboard history", "Forgotten when Glass Desktop quits", () => Settings.Current.ClipboardHistory, v => Settings.Current.ClipboardHistory = v),
             Switch("Quick notes", "Saved on this PC only", () => Settings.Current.QuickNotes, v => Settings.Current.QuickNotes = v),
             Switch("Notifications under the clock", "Together with the calendar", () => Settings.Current.NotificationPanel, v => Settings.Current.NotificationPanel = v),
+            Switch("Today", "Weather, reminders, coins and your last note, once a day when you sit down", () => Settings.Current.TodayPanel, v => Settings.Current.TodayPanel = v),
+            Switch("Screen time", "Counts the time per app, on this PC only", () => Settings.Current.ScreenTime, v => Settings.Current.ScreenTime = v),
+            Switch("Battery levels", "Bluetooth devices in the quick panel, with a warning at 15%", () => Settings.Current.Batteries, v => Settings.Current.Batteries = v),
+            Switch("Glass menus for background apps", "Apps that draw their own menu keep it", () => Settings.Current.GlassTrayMenus, v => Settings.Current.GlassTrayMenus = v),
+            Switch("iPhone app", "Files, text and music keys in your home network. Search for \u201CiPhone\u201D to connect", () => Settings.Current.PhoneLink, v => Settings.Current.PhoneLink = v),
+            Choice("Login codes", "From notifications, SMS and email. Search for \u201CLogin codes\u201D to set it up", new[] { "Off", "Click to copy", "Copy at once" }, new[] { "off", "ask", "copy" }, () => Settings.Current.LoginCodes, v => Settings.Current.LoginCodes = v),
             Row("Window overview", "Spreads out all open windows", ButtonFor("Shortcut", "Change the shortcut of the window overview", () => GoTo("Shortcuts"))),
         };
         FrameworkElement UpdateRow()

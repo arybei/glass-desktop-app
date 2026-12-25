@@ -141,7 +141,7 @@ namespace GlassDesktop
         static Piece QuickPanel()
         {
             Set(typeof(PhoneAudio), "_busy", true); Set(typeof(PhoneAudio), "_all", new List<Phone> { new Phone { Id = "x", Name = "Phone", State = PhoneState.On } }); double s; var m = Native.PrimaryMonitor(out s);
-            var w = Hide(new QuickPanelWindow(new Vol(), new Radios(), new Media(), new Mix(), new Far(), u => { })); w.Toggle(m.Right, m.Top + 40); Wait(700); return Grab(w);
+            Set(typeof(Batteries), "All", new List<Battery> { new Battery { Id = "1", Name = "Headphones", Level = 80 }, new Battery { Id = "2", Name = "Phone", Level = 14 } }); var w = Hide(new QuickPanelWindow(new Vol(), new Radios(), new Media(), new Mix(), new Far(), u => { })); w.Toggle(m.Right, m.Top + 40); Wait(700); return Grab(w);
         }
         static Piece Page(string page, double h = 676, Action<SettingsWindow> then = null) { var w = Hide(new SettingsWindow()); w.Open(); w.GoTo(page); Wait(500); then?.Invoke(w); Wait(200); return Grab(w); }
 
@@ -244,6 +244,35 @@ namespace GlassDesktop
         {
             const string a = "So11111111111111111111111111111111111111112", b = "11111111111111111111111111111111"; Settings.Current.Wallets = new List<WalletSpot> { new WalletSpot { Name = "Main", Address = a }, new WalletSpot { Name = "Savings", Address = b } }; Wallet.Sols = new Dictionary<string, double> { { a, 12.4 }, { b, 80 } }; Wallet.Usd = 187.4; Wallet.At = DateTime.UtcNow;
             var p = new WalletPanel(); var held = (Dictionary<string, List<Holding>>)Get(p, "_held"); held[a] = new List<Holding> { new Holding { Mint = "x", Symbol = "SAMPLE", Name = "Sample coin", Amount = 125000, Usd = 525 }, new Holding { Mint = "y", Symbol = "BOAT", Name = "Paper boat", Amount = 9000, Usd = 61 } }; held[b] = new List<Holding>(); var body = (FrameworkElement)Call(p, "Build", Theme.Current); Show("wallets", Lift(Ui.Surface(14, body), 336, double.NaN, 14)); Settings.Current.Wallets = null;
+        }
+        static Border Bare(ToolWindow w) { var s = (Border)typeof(ToolWindow).GetProperty("Surface", All).GetValue(w); s.Opacity = 1; s.Width = s.Height = double.NaN; s.HorizontalAlignment = HorizontalAlignment.Stretch; s.VerticalAlignment = VerticalAlignment.Stretch; w.Content = null; return s; }
+        static void Remindings() { Reminders.File_ = Path.Combine(_dir, "reminders-sample.json"); var n = DateTime.Now; foreach (var r in new[] { Tuple.Create("Call the dentist", n.AddMinutes(25)), Tuple.Create("Water the plants", n.Date.AddDays(1).AddHours(18)) }) if (Reminders.All.Count < 2) Reminders.Add(new Reminder { Text = r.Item1, Due = r.Item2.ToUniversalTime() }); }
+        static void T_today()
+        {
+            Prices(); Remindings(); Settings.Current.QuickNotes = false; var w = new TodayWindow(); Call(w, "Rebuild"); Show("today", Lift(Bare(w), 380, double.NaN, 16)); Settings.Current.QuickNotes = true;
+        }
+        static void T_alarm()
+        {
+            var one = Activator.CreateInstance(typeof(Alarm).GetNestedType("One", All)); Set(one, "Icon", Alarm.Bell); Set(one, "Head", "Pizza"); Set(one, "Sub", "18:12"); Set(one, "Buttons", new[] { new AlarmButton("Done", null), new AlarmButton("In 10 min", null) }); var w = (Alarm)Activator.CreateInstance(typeof(Alarm), true); Set(w, "_one", one); Call(w, "Rebuild"); Show("reminder", Lift(Bare(w), 380, double.NaN, 16));
+        }
+        static void T_alert()
+        {
+            var c = new Coin { Id = "SampLeCoin1111111111111111111111111111111111", Chain = "solana", Symbol = "SAMPLE", Name = "Sample coin" }; Settings.Current.CoinAlerts = new List<CoinAlert> { new CoinAlert { Coin = c, Above = true, At = 5e6 } }; var w = new AlertWindow(); Set(w, "_coin", c); Set(w, "_now", (double?)3.4e6); Call(w, "Rebuild"); ((TextBox)Get(w, "_box")).Text = "2.5M"; Show("coin-alert", Lift(Bare(w), 340, double.NaN, 14)); Settings.Current.CoinAlerts = null;
+        }
+        static void T_time()
+        {
+            Settings.Current.ScreenTime = true; ScreenTime.File_ = Path.Combine(_dir, "time-sample.json"); var n = DateTime.Now.Date; double[] day = { 5.2, 3.1, 6.4, 2.2, 4.8, 7.1, 3.9 }; for (var i = 0; i < 7; i++) ScreenTime.Days[n.AddDays(-i).ToString("yyyy-MM-dd")] = new Dictionary<string, double> { { Music + "\n" + Names[Music], day[i] * 1500 }, { Store + "\n" + Names[Store], day[i] * 1100 }, { Clock + "\n" + Names[Clock], day[i] * 600 }, { Snip + "\n" + Names[Snip], day[i] * 400 } };
+            var w = new ScreenTimeWindow(); w.ShowWeek(true); Show("screen-time", Lift(Bare(w), 380, 470, 14));
+        }
+        static void T_iphone()
+        {
+            Settings.Current.PhoneLink = true; PhoneServer.Sample = new List<string> { "192.168.1.5" }; PhoneKey.File_ = Path.Combine(_dir, "sample.key"); Set(typeof(PhoneLink), "_server", new PhoneServer(new byte[32], _dir, 0, true)); Set(typeof(PhoneLink), "_key", new byte[32]); var w = new PhoneWindow(); Call(w, "Rebuild"); Show("iphone-pairing", Lift(Bare(w), 360, double.NaN, 16));
+            Settings.Current.PhoneName = "iPhone"; PhoneLink.SeenAt = DateTime.UtcNow; var f = PhotoFile("Lake at dawn.png", 300, 200, 300); PhoneLink.SendFiles(new[] { f }); w = new PhoneWindow(); Call(w, "Rebuild"); Show("iphone", Lift(Bare(w), 360, double.NaN, 16)); ((IDisposable)Get(typeof(PhoneLink), "_server")).Dispose(); Set(typeof(PhoneLink), "_server", null); Settings.Current.PhoneName = ""; Settings.Current.PhoneLink = false;
+        }
+        static void T_codes() { var w = new CodesWindow(); Call(w, "Rebuild"); Show("login-codes", Lift(Bare(w), 400, double.NaN, 16)); }
+        static void T_appmenu()
+        {
+            var l = new List<MenuEntry> { new MenuEntry { Text = "Open" }, new MenuEntry { Text = "Start with Windows", Ticked = true }, new MenuEntry { Text = "Check for updates", Off = true }, new MenuEntry { Text = "Language", Sub = true }, new MenuEntry(), new MenuEntry { Text = "Quit" } }; var m = Hide(new DockMenu(l, 600, 600, false)); m.Show(); Wait(400); Show("app-menu", Grab(m));
         }
         static void T_keys() { Show("shortcuts", Tool(new KeySheet())); }
         static void T_settings()

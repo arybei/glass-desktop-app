@@ -10,7 +10,7 @@ using System.Windows.Media;
 
 namespace GlassDesktop
 {
-    internal sealed class MenuEntry { public string Text; public Action Run; public bool IsWindow, Leaves; }      // Text null = separator
+    internal sealed class MenuEntry { public string Text; public Action Run; public bool IsWindow, Leaves, Off, Ticked, Sub; }      // Text null = separator
 
     /// Glass context menu above a dock icon. Closes on Escape, on a choice, or when another window is activated.
     internal sealed class DockMenu : GlassWindow
@@ -40,14 +40,17 @@ namespace GlassDesktop
         Button Row(MenuEntry e)
         {
             var label = Ui.Text(e.Text, Theme.Current.InkB);
-            var b = new Button { Content = label, Height = 32, Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Left, FocusVisualStyle = null, Template = RowTemplate };
+            FrameworkElement mark = e.Sub ? StartIcons.Draw("M9 6l6 6-6 6", 14, Theme.Current.SubB) : e.Ticked ? Ui.Icon("check", 16, Theme.Current.InkB) : null; if (e.Off) label.Opacity = .45; if (mark != null) { mark.Margin = new Thickness(16, 0, 0, 0); label.VerticalAlignment = VerticalAlignment.Center; }
+            var b = new Button { IsEnabled = !e.Off, Content = mark == null ? (UIElement)label : WidgetParts.Pair(label, mark), Height = 32, Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Stretch, FocusVisualStyle = null, Template = RowTemplate };
             AutomationProperties.SetName(b, e.Text);
-            b.MouseEnter += (s, a) => b.Focus();
+            b.MouseEnter += (s, a) => { b.Focus(); Point_(_rows.Children.IndexOf(b)); };
             b.GotKeyboardFocus += (s, a) => b.Background = Theme.Current.HoverB;
             b.LostKeyboardFocus += (s, a) => b.Background = Brushes.Transparent;
             b.Click += (s, a) => { Dismiss(!e.Leaves); e.Run(); };
             return b;
         }
+        /// Marks a row while another window has the keyboard.
+        internal void Point_(int row) { for (var i = 0; i < _rows.Children.Count; i++) { var b = _rows.Children[i] as Button; if (b != null) b.Background = i == row && b.IsEnabled ? Theme.Current.HoverB : Brushes.Transparent; } }
         static readonly ControlTemplate RowTemplate = MakeTemplate();
         static ControlTemplate MakeTemplate()
         {

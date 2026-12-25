@@ -115,7 +115,7 @@ namespace GlassDesktop
         static void CloseAll(Window except = null, bool everything = false)
         {
             if (except != _panel || except == null) _panel.Dismiss(); if (except != _tray || except == null) _tray.Dismiss(); if (except != _search || except == null) _search.Dismiss(); if (except != _start || except == null) _start.Dismiss();
-            if (everything) { _settings?.Close(); _look.Shut(); foreach (var x in new ToolWindow[] { _notes, _links, _stacks, _sheet, _recent }) x.Dismiss(); }
+            if (everything) { _settings?.Close(); _look.Shut(); foreach (var x in new ToolWindow[] { _notes, _links, _stacks, _sheet, _recent, _today, _time, _alert, _phone, _codes }) x.Dismiss(); }
             foreach (var x in new BarPanel[] { _songPanel, _weatherPanel, _calendar, _walletPanel }) if (x != except) x.Dismiss();
             foreach (var x in new ToolWindow[] { _clipWindow, _shotMenu, _folderPopup, _group }) if (x != except) x.Dismiss();
             _previews.Dismiss(); _arrange.Dismiss(); if (_overview.IsOpen) _overview.Dismiss();
@@ -170,11 +170,22 @@ namespace GlassDesktop
         static void MakeNew()
         {
             _island = new Island(); _float = new FloatingLyrics(); _shelf = new ShelfWindow(); CoinItem.Chart = _chart = new CoinChart(); _card = new CoinCard(); _stacks = new LinkMenu(true); _sheet = new KeySheet(); _recent = new RecentCoins(); _recent.Chosen += _card.Show; _card.RecentRequested += OpenRecent; _walletPanel = new WalletPanel(); _walletPanel.Chosen += _card.Show; _walletPanel.SettingsRequested += () => OpenPage("Coins"); _sheet.ChangeRequested += () => OpenPage("Shortcuts"); Keys.PausedChanged += BindKeys; SongWatch.Island = _island; SongWatch.Open = () => { var i = Items.Count > 0 && Items.ContainsKey(_bar) ? Items[_bar].OfType<SongItem>().FirstOrDefault() : null; if (i == null) return; CloseAll(_songPanel); i.Anchor(_songPanel.Toggle); };
-            _record.Started += () => _island.Tell(Island.Dot(), "Recording", null, null, 1800, true); TradingMode.Open = OpenWorkspace; TradingMode.Turned = on => _island.Tell(Island.Mark(SpaceIcon, 18), on ? "Trading mode on" : "Trading mode off", null, null, 1800);
+            _record.Started += () => _island.Tell(Island.Dot(), "Recording", null, null, 1800, true); MakeDaily(); TradingMode.Open = OpenWorkspace; TradingMode.Turned = on => _island.Tell(Island.Mark(SpaceIcon, 18), on ? "Trading mode on" : "Trading mode off", null, null, 1800);
         }
+        static TodayWindow _today; static ScreenTimeWindow _time; static AlertWindow _alert; static PhoneWindow _phone;
+        static CodesWindow _codes; static void OpenCodes() { CloseAll(_codes); _codes.Toggle(); }
+        static void OpenPhone() { CloseAll(_phone); _phone.Toggle(); }
+        static void OpenToday() { CloseAll(_today); _today.Toggle(); }
+        static void OpenTime() { CloseAll(_time); _time.Toggle(); }
+        static void MakeDaily()
+        {
+            _today = new TodayWindow { NotesRequested = OpenNotes }; _time = new ScreenTimeWindow(); _alert = new AlertWindow(); _phone = new PhoneWindow(); _codes = new CodesWindow(); LoginCodes.Tell = (code, sub, click, ms) => _island.Tell(Island.Mark(LoginCodes.Icon), code, sub, click, ms, true); PhoneLink.Tell = (icon, head, sub, click) => _island.Tell(Island.Mark(icon), head, sub, click, 4000); CoinItem.AlertRequested = _alert.Open; Batteries.Warn = b => _island.Tell(Island.Mark("M5 8h11a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2zM21 11v2"), b.Name + " battery is low", b.Level + "% left", null, 6000); CoinAlerts.Open = c => _card.Show(c.Id); Alarm.Start(); Reminders.Start(); CoinAlerts.Start();
+            SearchWindow.Reminded = r => _island.Tell(Island.Mark(Alarm.Bell), r.Text, "Reminder " + ReminderText.When(r.Due, DateTime.Now)); _shots.TextRead += (head, sub) => _island.Tell(Island.Mark(ToolIcons.Text), head, sub, null, 3200, true);
+        }
+        static void EndDaily() { MailWatch.Stop(); NoticeWatch.Stop(); PhoneLink.Stop(); Batteries.Stop(); AppMenus.Forget(); TodayWindow.StopWatching(); ScreenTime.Stop(); CoinAlerts.Stop(); Reminders.Stop(); Alarm.Stop(); foreach (var w in new Window[] { _today, _time, _alert, _phone, _codes }) w?.Close(); }
         static void FollowNew()
         {
-            var s = Settings.Current; BindKeys(); _float.Follow(); _card.Follow(); SongWatch.Follow(); if (!s.DropShelf && _shelf.IsOpen) _shelf.Dismiss();
+            ScreenTime.Follow(); PhoneLink.Follow(); MailWatch.Follow(); NoticeWatch.Follow(); Batteries.Follow(); TodayWindow.Follow(_today.Open); var s = Settings.Current; BindKeys(); _float.Follow(); _card.Follow(); SongWatch.Follow(); if (!s.DropShelf && _shelf.IsOpen) _shelf.Dismiss();
             var want = (s.DockDownloads || s.Island) && !GameMode.Active; if (want == (_loads != null)) return; if (!want) { _loads.Dispose(); _loads = null; Ring(false); return; }
             _loads = new Downloads(); _loads.Busy += on => _app.Dispatcher.BeginInvoke(new Action(() => Ring(on))); _loads.Finished += file => _app.Dispatcher.BeginInvoke(new Action(() => _island.Tell(Island.Mark("M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"), "Download finished", System.IO.Path.GetFileName(file), () => { using (System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\"")) { } })));
         }
@@ -213,7 +224,7 @@ namespace GlassDesktop
         {
             switch (id)
             {
-                case "clipboard": return () => { CloseAll(_clipWindow); _clipWindow.Toggle(); }; case "notes": return OpenNotes; case "overview": return ToggleOverview; case "trading": return TradingMode.Toggle; case "keys": return OpenSheet; case "recent": return OpenRecent;
+                case "clipboard": return () => { CloseAll(_clipWindow); _clipWindow.Toggle(); }; case "notes": return OpenNotes; case "text": return _shots.ReadText; case "today": return OpenToday; case "overview": return ToggleOverview; case "trading": return TradingMode.Toggle; case "keys": return OpenSheet; case "recent": return OpenRecent;
                 case "stack": return () => OpenStacks(WindowTracker.Windows.Count > 0 ? WindowTracker.Windows[0].Handle : IntPtr.Zero); default: return () => { Settings.Current.FloatLyrics = !Settings.Current.FloatLyrics; Settings.Apply(); };
             }
         }
@@ -270,6 +281,12 @@ namespace GlassDesktop
             if (Settings.Current.QuickNotes) yield return new Command { Id = "notes", Name = "Quick notes", Info = Shortcut.Show(Settings.Current.NotesHotkey), Icon = ToolIcons.Text, Words = new[] { "notes", "memo" }, Run = OpenNotes };
             if (Settings.Current.TradingKey) yield return new Command { Id = "trading", Name = TradingMode.On ? "Turn trading mode off" : "Trading mode", Info = Shortcut.Show(Settings.Current.TradingHotkey), Icon = SpaceIcon, Words = new[] { "axiom", "j7", "mute" }, Run = TradingMode.Toggle };
             foreach (var p in PhoneAudio.All) { var one = p; yield return new Command { Id = "phone" + p.Id.GetHashCode(), Name = PhoneAudio.IsOn(p) ? "Turn phone audio off" : "Phone audio", Info = p.Name, Icon = ToolIcons.Window, Words = new[] { "phone", "iphone", "android", "bluetooth", "speaker", "sound" }, Run = () => PhoneAudio.Set(one, !PhoneAudio.IsOn(one)) }; }
+            yield return new Command { Id = "text", Name = "Copy text from the screen", Info = Shortcut.Show(Settings.Current.TextHotkey), Icon = ToolIcons.Text, Words = new[] { "ocr", "read", "recognize" }, Run = _shots.ReadText };
+            yield return new Command { Id = "today", Name = "Today", Info = "Weather, reminders, coins", Icon = Alarm.Bell, Words = new[] { "reminders", "timers", "glance", "day" }, Run = OpenToday };
+            if (LoginCodes.Last != null) yield return new Command { Id = "copy-code", Name = "Copy login code", Info = LoginCodes.Last, Icon = LoginCodes.Icon, Words = new[] { "code", "otp", "sms" }, Run = LoginCodes.CopyLast };
+            yield return new Command { Id = "login-codes", Name = "Login codes", Info = "From SMS and email", Icon = LoginCodes.Icon, Words = new[] { "otp", "sms", "mail", "2fa" }, Run = OpenCodes };
+            yield return new Command { Id = "iphone", Name = "iPhone", Info = PhoneLink.Paired ? "Send files and text" : "Connect the app", Icon = PhoneLink.Icon, Words = new[] { "phone", "send", "pair", "airdrop" }, Run = OpenPhone };
+            yield return new Command { Id = "time", Name = "Screen time", Info = "Time per app", Icon = "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM12 8v4.500l3 1.500", Words = new[] { "usage", "hours" }, Run = OpenTime };
             yield return new Command { Id = "recent", Name = "Recent coins", Info = "Coins you copied", Icon = ToolIcons.Text, Words = new[] { "copied", "address", "history", "tokens" }, Run = OpenRecent };
             yield return new Command { Id = "keys", Name = "Shortcuts", Info = Shortcut.Show(Settings.Current.ShortcutsHotkey), Icon = ToolIcons.Text, Words = new[] { "keyboard", "keys", "hotkeys", "help" }, Run = OpenSheet };
             yield return new Command { Id = "stack", Name = "Stack windows", Info = "Tabs in one place", Icon = ToolIcons.Window, Words = new[] { "tabs", "group" }, Run = () => OpenStacks(WindowTracker.Windows.Count > 0 ? WindowTracker.Windows[0].Handle : IntPtr.Zero) };
@@ -295,7 +312,7 @@ namespace GlassDesktop
         }
         static void EndExtras()
         {
-            FastFiles.Stop(); if (_clips == null) return; SongWatch.Stop(); _loads?.Dispose(); foreach (var k in Held.Values) k.Dispose(); Held.Clear(); CoinItem.Chart = null; foreach (var w in new Window[] { _island, _float, _shelf, _chart, _card, _stacks, _sheet, _recent, _walletPanel }) try { w.Close(); } catch (Exception x) { Log.Write("close: " + x.Message); } if (_overview.IsOpen) _overview.Dismiss(); foreach (var b in Bars) Empty(b);
+            FastFiles.Stop(); if (_clips == null) return; EndDaily(); SongWatch.Stop(); _loads?.Dispose(); foreach (var k in Held.Values) k.Dispose(); Held.Clear(); CoinItem.Chart = null; foreach (var w in new Window[] { _island, _float, _shelf, _chart, _card, _stacks, _sheet, _recent, _walletPanel }) try { w.Close(); } catch (Exception x) { Log.Write("close: " + x.Message); } if (_overview.IsOpen) _overview.Dismiss(); foreach (var b in Bars) Empty(b);
             foreach (var w in new Window[] { _songPanel, _weatherPanel, _calendar, _clipWindow, _shotMenu, _folderPopup, _volumePopup, _previews, _arrange, _look, _switcher, _notes, _group, _links }) try { w.Close(); } catch (Exception x) { Log.Write("close: " + x.Message); }
             _record.Dispose(); _shots.Dispose(); _clips.Dispose(); _keyVolume.Stop();
         }

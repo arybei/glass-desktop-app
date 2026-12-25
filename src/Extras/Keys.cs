@@ -20,6 +20,8 @@ namespace GlassDesktop
             new KeyDef { Id = "stack", Name = "Stack windows", Get = s => s.StackHotkey, Set = (s, v) => s.StackHotkey = v },
             new KeyDef { Id = "lyrics", Name = "Floating lyrics on or off", Get = s => s.LyricsHotkey, Set = (s, v) => s.LyricsHotkey = v },
             new KeyDef { Id = "recent", Name = "Recent coins", Get = s => s.RecentHotkey, Set = (s, v) => s.RecentHotkey = v },
+            new KeyDef { Id = "text", Name = "Copy text from the screen", Get = s => s.TextHotkey, Set = (s, v) => s.TextHotkey = v },
+            new KeyDef { Id = "today", Name = "Today", Get = s => s.TodayHotkey, Set = (s, v) => s.TodayHotkey = v },
             new KeyDef { Id = "keys", Name = "List of shortcuts", Get = s => s.ShortcutsHotkey, Set = (s, v) => s.ShortcutsHotkey = v },
         };
         /// While new keys are being pressed none of the old ones may act.
@@ -42,7 +44,7 @@ namespace GlassDesktop
             void Title_(StackPanel to, string text) { var x = Ui.Text(text, t.SubB, 12); to.Children.Add(new Border { Height = RowH, Child = x, Padding = new Thickness(0, 8, 0, 0) }); }
             void Row(StackPanel to, string keys, string what) { var cap = new Border { Height = 22, Padding = new Thickness(8, 0, 8, 0), CornerRadius = new CornerRadius(4), Background = t.KeyB, BorderBrush = t.LineB, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Child = Ui.Text(keys, t.InkB, 12) }; DockPanel.SetDock(cap, Dock.Right); var name = Ui.Text(what, t.InkB, 13); name.Margin = new Thickness(0, 0, 10, 0); to.Children.Add(new DockPanel { Height = RowH, Children = { cap, name } }); }
             Title_(left, "Your shortcuts"); Row(left, Shortcut.Show(s.SearchHotkey), "Search"); foreach (var k in Keys.All) if (k.On(s) && !string.IsNullOrWhiteSpace(k.Get(s))) Row(left, Shortcut.Show(k.Get(s)), k.Name);
-            Title_(left, "In the search"); Row(left, ": and a word", "Only emoji"); Row(left, "Tab", "Look inside a folder"); Row(left, "Ctrl + Enter", "Run as administrator, or show the file");
+            Title_(left, "In the search"); Row(left, ": and a word", "Only emoji"); Row(left, "Tab", "Look inside a folder"); Row(left, "Pizza in 12 min", "Set a reminder"); Row(left, "Ctrl + Enter", "Run as administrator, or show the file");
             Title_(right, "Windows"); if (s.WindowsKeyOpensStart) Row(right, "Win", "Start menu"); if (s.OwnShowDesktop) Row(right, "Win + D", "Desktop, and back again"); if (s.GlassAltTab) { Row(right, "Alt + Tab", "Switch windows"); Row(right, "Alt + Tab, Delete", "Close the chosen window"); } if (s.ZonesOn) Row(right, "Shift + drag", "Snap a window into a zone"); if (s.QuickLook) Row(right, "Space", "Quick look at a file");
             Title_(right, "Mouse"); if (s.DockWheel) Row(right, "Scroll on a dock icon", "Volume of that app"); Row(right, "Middle click in the dock", "Another window"); if (CoinService.Chosen.Any(SolTicks.Live)) Row(right, "Scroll on a coin", "Time per candle"); if (CoinService.Chosen.Count > 1) Row(right, "Drag a coin", "Change the order"); Row(right, "Right-click in the dock", "Link, stack and arrange"); if (s.DropShelf) Row(right, "Drag files to the top", "Drop shelf");
             _rows = Math.Max(left.Children.Count, right.Children.Count); var title = Ui.Text("Shortcuts", t.InkB, 16, FontWeights.SemiBold); var close = ToolButton.Make("m6 6 12 12M18 6 6 18", "Close", Dismiss);

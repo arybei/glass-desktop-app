@@ -90,6 +90,21 @@ namespace GlassDesktop
 
         public List<DockGroup> DockGroups { get; set; }
         public List<Coin> Coins { get; set; }
+        public List<CoinAlert> CoinAlerts { get; set; }
+        /// Time per app, kept on this PC. Only when the user wants it.
+        public bool ScreenTime { get; set; }
+        public bool TodayPanel { get; set; } = true;
+        /// The last day it came by itself.
+        public string TodayShown { get; set; } = "";
+        public bool Batteries { get; set; } = true;
+        /// Our app on the iPhone may connect. Off until the user opens "iPhone".
+        public bool PhoneLink { get; set; }
+        public string PhoneName { get; set; } = "";
+        /// ask: a click in the top bar copies it, copy: at once, off: nothing looks for codes.
+        public string LoginCodes { get; set; } = "ask";
+        public bool GlassTrayMenus { get; set; } = true;
+        public string TextHotkey { get; set; } = "Ctrl+Alt+O";
+        public string TodayHotkey { get; set; } = "";
         /// Public addresses of Solana wallets whose balance is in the bar. WalletAddress is what there was before there could be several.
         public List<WalletSpot> Wallets { get; set; }
         public string WalletAddress { get; set; } = "";

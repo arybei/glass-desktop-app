@@ -9,7 +9,7 @@ $csc = @('C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\
          'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe') + $found | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $csc) { throw 'No C# compiler found. Install Visual Studio or its Build Tools' }
 $fx = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
-$refs = 'mscorlib','System','System.Data','System.Core','System.Drawing','System.Xaml','System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.Numerics','System.Numerics.Vectors','System.Web.Extensions','System.Threading.Tasks','System.ObjectModel','System.Collections' | ForEach-Object { "/r:$fx\$_.dll" }
+$refs = 'mscorlib','System','System.Data','System.Core','System.Drawing','System.Xaml','System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.Security','System.Numerics','System.Numerics.Vectors','System.Web.Extensions','System.Threading.Tasks','System.ObjectModel','System.Collections' | ForEach-Object { "/r:$fx\$_.dll" }
 $refs += 'PresentationCore','PresentationFramework','WindowsBase','UIAutomationProvider','UIAutomationClient','UIAutomationTypes' | ForEach-Object { "/r:$fx\WPF\$_.dll" }
 $refs += '/r:C:\Program Files (x86)\Windows Kits\10\UnionMetadata\10.0.26100.0\Windows.winmd'
 $files = foreach ($s in $Sources) { $p = Join-Path $root $s; if (Test-Path $p -PathType Container) { (Get-ChildItem $p -Recurse -Filter *.cs).FullName } else { (Resolve-Path $p).Path } }

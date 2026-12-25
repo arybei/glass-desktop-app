@@ -9,3 +9,5 @@ coins.json*
 notes*.json
 *.log
 *.bak
+
+ios/out/

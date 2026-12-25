@@ -1,0 +1,19 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1; classes = {}; objectVersion = 77;
+	objects = {
+		A1 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600; }; buildConfigurationList = A2; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A3; productRefGroup = A4; projectDirPath = ""; projectRoot = ""; targets = (A5); };
+		A2 = {isa = XCConfigurationList; buildConfigurations = (A6); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A3 = {isa = PBXGroup; children = (A7, A4); sourceTree = "<group>"; };
+		A4 = {isa = PBXGroup; children = (A8); name = Products; sourceTree = "<group>"; };
+		A5 = {isa = PBXNativeTarget; buildConfigurationList = A9; buildPhases = (AA, AB); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A7); name = GlassDesktop; productName = GlassDesktop; productReference = A8; productType = "com.apple.product-type.application"; };
+		A6 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_COMPILATION_MODE = wholemodule; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		A7 = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources; sourceTree = "<group>"; };
+		A8 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GlassDesktop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A9 = {isa = XCConfigurationList; buildConfigurations = (AC); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AB = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AC = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = GlassDesktop; PRODUCT_BUNDLE_IDENTIFIER = app.glassdesktop.phone; INFOPLIST_FILE = Info.plist; GENERATE_INFOPLIST_FILE = NO; CODE_SIGNING_ALLOWED = NO; }; name = Release; };
+	};
+	rootObject = A1;
+}

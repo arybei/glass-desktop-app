@@ -57,7 +57,7 @@ namespace GlassDesktop
                 b.Click += (s, e) => Chosen?.Invoke(one.Coin.Id); b.MouseRightButtonUp += (s, e) =>
                 {
                     e.Handled = true; Native.POINT p; Native.GetCursorPos(out p); var l = new List<MenuEntry> { new MenuEntry { Text = "Copy address", Run = () => { try { Clipboard.SetDataObject(one.Coin.Id, true); } catch (System.Runtime.InteropServices.ExternalException) { Log.Write("recent coins could not copy"); } } } };
-                    if (CoinService.Chosen.All(x => x.Key != one.Coin.Key) && CoinService.Chosen.Count < CoinService.Most) l.Add(new MenuEntry { Text = "Add to the bar", Run = () => { Settings.Current.Coins = CoinService.Chosen.Concat(new[] { one.Coin }).ToList(); Settings.Apply(); } }); l.Add(new MenuEntry { Text = "Remove from the list", Run = () => CoinHistory.Remove(one) }); new DockMenu(l, p.X, p.Y).Show();
+                    if (CoinService.Chosen.All(x => x.Key != one.Coin.Key) && CoinService.Chosen.Count < CoinService.Most) l.Add(new MenuEntry { Text = "Add to the bar", Run = () => { Settings.Current.Coins = CoinService.Chosen.Concat(new[] { one.Coin }).ToList(); Settings.Apply(); } }); l.Add(CoinItem.Alert(one.Coin)); l.Add(new MenuEntry { Text = "Remove from the list", Run = () => CoinHistory.Remove(one) }); new DockMenu(l, p.X, p.Y).Show();
                 }; _list.Children.Add(b);
             }
         }

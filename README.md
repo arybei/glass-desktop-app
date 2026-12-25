@@ -15,12 +15,12 @@ The pictures on this page are drawn by the app's own windows, with made-up songs
 ## Contents
 
 - [Install](#install)
-- [Top bar](#top-bar): [quick panel](#quick-panel), [phone audio](#phone-audio), [song and lyrics](#song-and-lyrics), [calendar](#calendar-and-notifications), [weather](#weather), [background apps](#background-apps), [messages](#messages-in-the-bar), [drop shelf](#drop-shelf)
+- [Top bar](#top-bar): [quick panel](#quick-panel), [phone audio](#phone-audio), [iPhone app](#iphone-app), [login codes](#login-codes), [song and lyrics](#song-and-lyrics), [calendar](#calendar-and-notifications), [weather](#weather), [background apps](#background-apps), [messages](#messages-in-the-bar), [drop shelf](#drop-shelf)
 - [Dock](#dock): [groups](#app-groups), [folders](#folders), [window previews](#window-previews)
 - [Start menu](#start-menu) and [search](#search)
 - [Windows](#windows): [Alt+Tab](#alttab), [overview](#window-overview), [zones](#zones), [arrange](#arrange-a-window), [stacks](#stacks), [links](#links), [Win+D](#wind), [workspaces](#workspaces), [hot corners](#hot-corners)
-- [Tools](#tools): [quick look](#quick-look), [notes](#quick-notes), [clipboard](#clipboard-history), [screenshots and recording](#screenshots-and-screen-recording), [volume](#volume), [widgets](#desktop-widgets)
-- [Coins](#coins): [chart and card](#chart-and-coin-card), [recent coins](#recent-coins), [wallets](#wallets), [trading mode](#trading-mode)
+- [Tools](#tools): [quick look](#quick-look), [notes](#quick-notes), [clipboard](#clipboard-history), [screenshots and recording](#screenshots-and-screen-recording), [copy text](#copy-text-from-the-screen), [reminders](#reminders-and-timers), [today](#today), [screen time](#screen-time), [volume](#volume), [widgets](#desktop-widgets)
+- [Coins](#coins): [chart and card](#chart-and-coin-card), [alerts](#coin-alerts), [recent coins](#recent-coins), [wallets](#wallets), [trading mode](#trading-mode)
 - [Shortcuts](#shortcuts), [settings](#settings), [games](#games)
 - [What goes online](#what-goes-online)
 - [Build it yourself](#build-it-yourself)
@@ -58,13 +58,28 @@ Click the sound and network icons. The panel has:
 - the microphone, and the mute and deafen buttons of Discord
 - Wi-Fi, Bluetooth, night light and do not disturb
 - screenshots and screen recording
+- the battery level of Bluetooth devices that report it, with a warning at 15%
 - the current song with its buttons
 
 ### Phone audio
 
-Makes the PC a Bluetooth speaker for your phone. Pair the phone in Windows first, then turn on "Phone audio" in the quick panel. If it says "Tap this PC on the phone", open the Bluetooth settings on the phone and tap the name of the PC.
+Makes the PC a Bluetooth speaker for your phone. Pair the phone in Windows first, then turn on "Phone audio" in the quick panel. If it says "Connect from phone", open the Bluetooth settings on the phone and tap the name of the PC.
 
 New in version 1.1.0. So far it has been tried with an iPhone.
+
+### iPhone app
+
+<img src="docs/pictures/iphone.png" width="460" alt="The iPhone window with a drop area for files">
+
+Sends photos, files, text and links between an iPhone and the PC over your home network, and controls the music and volume of the PC from the phone. Off until you search for "iPhone" and open it. Everything is encrypted with a key that is only in the pairing code.
+
+The app is not in the App Store. [Download GlassDesktop.ipa](https://github.com/arybei/glass-desktop-app/releases/latest/download/GlassDesktop.ipa) and install it over USB with your own Apple ID, for example with [xtool](https://github.com/xtool-org/xtool). With a free Apple ID it has to be installed again every 7 days. Its code is in `ios`: `ios/build.sh` builds it on a Mac, and the GitHub workflow does the same without one.
+
+### Login codes
+
+<img src="docs/pictures/login-codes.png" width="480" alt="The window that sets up login codes">
+
+Finds login codes as they arrive and shows them in the top bar: click to copy, or let it copy them at once. They come from Windows notifications (also those of a phone in Phone Link), from SMS through a Shortcuts automation and the iPhone app, and from a Gmail or iCloud inbox with an app password. The inbox is only read. Messages are never stored or logged, and copied codes stay out of the clipboard history. Turn it off in Settings, Tools.
 
 ### Song and lyrics
 
@@ -95,6 +110,10 @@ The temperature in the bar, and the next hours and days when you click it. Set t
 <img src="docs/pictures/background-apps.png" width="460" alt="The panel with the icons of background apps">
 
 The small arrow shows the apps that run in the background, which Windows keeps in the corner of its taskbar. Click and right-click them as usual.
+
+<img src="docs/pictures/app-menu.png" width="460" alt="The menu of a background app in glass">
+
+Where an app uses an ordinary Windows menu, you see it in glass. Apps that draw their own menu keep it.
 
 ### Messages in the bar
 
@@ -234,6 +253,28 @@ Ctrl+Alt+V shows what you copied. Enter pastes, Delete removes and Ctrl+P pins. 
 
 Take a picture of an area, a window or the whole screen: it is copied and saved. Or record one of them as an MP4 video, with or without sound.
 
+### Copy text from the screen
+
+Press Ctrl+Alt+O and select an area: the text in it is copied, also from pictures and videos. Windows reads it on your PC. If a coin address was misread, the likely readings are checked at Jupiter and the one that exists is copied.
+
+### Reminders and timers
+
+<img src="docs/pictures/reminder.png" width="460" alt="A reminder below the top bar">
+
+Type "pizza in 12 min", "timer 5 min" or "call mum at 6" in the search and press Enter. The reminder stays on the screen until you answer it.
+
+### Today
+
+<img src="docs/pictures/today.png" width="460" alt="The day at a glance">
+
+Weather, reminders, coins and your latest note. It comes once a day when you first sit down, and any time from the search.
+
+### Screen time
+
+<img src="docs/pictures/screen-time.png" width="460" alt="Time per app over seven days">
+
+How long you used each app, today and in the last 7 days. Off until you turn it on under Settings, Tools. Only the names of apps are kept, on this PC, for five weeks.
+
 ### Volume
 
 <img src="docs/pictures/volume.png" width="460" alt="The volume under the top bar">
@@ -259,6 +300,12 @@ Add up to 6 coins to the top bar under Settings, Coins. Large coins show their p
 Rest the pointer on a coin for its chart. You choose the length of each candle in the chart itself, from one second to one day.
 
 Copy the address of a coin anywhere and a card comes up with its market cap, chart, liquidity, volume, age and holders. From there you can add it to the bar or open its page.
+
+### Coin alerts
+
+<img src="docs/pictures/coin-alert.png" width="460" alt="Setting an alert for a coin">
+
+Right-click a coin and choose "Set an alert". Type a value such as 5M and you are told once when the coin passes it.
 
 ### Recent coins
 
@@ -293,9 +340,10 @@ Ctrl+Alt+H shows all shortcuts. Every one of these can be changed in the setting
 | Ctrl+Alt+N | Quick notes |
 | Ctrl+Alt+Up | Window overview |
 | Ctrl+Alt+T | Trading mode |
+| Ctrl+Alt+O | Copy text from the screen |
 | Ctrl+Alt+H | List of shortcuts |
 
-The Windows key, Alt+Tab, Win+D and Space keep their keys, but each can be turned off. Stacks, floating lyrics and recent coins have no shortcut until you set one.
+The Windows key, Alt+Tab, Win+D and Space keep their keys, but each can be turned off. Stacks, floating lyrics, recent coins and Today have no shortcut until you set one.
 
 ## Settings
 
@@ -317,7 +365,7 @@ Quit Glass Desktop before you play something with a strict anti-cheat, such as V
 
 ## What goes online
 
-No account, no ads, no tracking. The app asks these services, and only for the features you use:
+Login codes from email are read straight from your mail provider, only if you set it up. The iPhone app talks to your PC directly, not through any service. No account, no ads, no tracking. The app asks these services, and only for the features you use:
 
 | Service | For | What is sent |
 | --- | --- | --- |
@@ -328,7 +376,7 @@ No account, no ads, no tracking. The app asks these services, and only for the f
 | Jupiter, DexScreener, GeckoTerminal | Other coins and their charts, coins whose address you copy | The name or address of the coin |
 | Solana's public server | Wallets | The public address of the wallet |
 
-As with any website, each service sees your internet address. Settings, notes, song history and copied coins are saved next to the program on your PC. The log it keeps there has no window titles, song names or typed text.
+As with any website, each service sees your internet address. Settings, notes, reminders, screen time, song history and copied coins are saved next to the program on your PC. The log it keeps there has no window titles, song names or typed text.
 
 ## Build it yourself
 

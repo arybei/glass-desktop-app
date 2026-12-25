@@ -22,7 +22,7 @@ namespace GlassDesktop
     enum HitKind { App, File, Setting, Answer, Command, Emoji }
     sealed class SearchHit
     {
-        public HitKind Kind; public string Target, Name, Info; public double Score; public bool Folder; public string Icon;
+        public HitKind Kind; public string Target, Name, Info; public double Score; public bool Folder; public string Icon; public Action Act;
         public bool Same(SearchHit o) => o != null && Kind == o.Kind && string.Equals(Target, o.Target, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -240,12 +240,15 @@ namespace GlassDesktop
             var strong = found.Where(h => h.Score >= Matcher.Strong).ToList();
             var first = strong.Take(files.Count == 0 ? MaxRows : Math.Max(4, MaxRows - files.Count)).ToList();
             var list = new List<SearchHit>();
+            var ring = ReminderText.Parse(text, DateTime.Now); if (ring != null) list.Add(new SearchHit { Kind = HitKind.Command, Target = "remind" + ring.Due.Ticks, Name = ring.Text, Info = "Remind me " + ReminderText.When(ring.Due, DateTime.Now), Icon = Alarm.Bell, Act = () => Remind(text) });
             if (Calculator.TryEvaluate(text, out var answer)) list.Add(new SearchHit { Kind = HitKind.Answer, Target = answer, Name = answer, Info = "Copy result" });
             else if (Converter.Try(text, out var shown, out var info, out var copied)) list.Add(new SearchHit { Kind = HitKind.Answer, Target = copied ?? "", Name = shown, Info = info });
             // A whole word such as "fire" means the emoji, unless an app is called that.
             if (exact && first.All(h => h.Kind != HitKind.App)) list.AddRange(faces); else if (exact) first.AddRange(faces); else files.AddRange(faces);
             return list.Concat(first).Concat(files).Concat(strong.Where(h => !first.Contains(h))).Concat(found.Skip(strong.Count)).Take(MaxHits).ToList();
         }
+        /// Counted from Enter, not from the last letter typed.
+        internal static Action<Reminder> Reminded; static void Remind(string text) { var r = ReminderText.Parse(text, DateTime.Now); if (r == null) return; Reminders.Add(r); Reminded?.Invoke(r); }
         static SearchHit FromFile(FileHit f) => new SearchHit { Kind = HitKind.File, Target = f.Path, Name = f.Name, Info = f.Where, Score = f.Score, Folder = f.Folder };
 
         void ShowHits()
@@ -356,7 +359,7 @@ namespace GlassDesktop
                         catch (ExternalException x) { Log.Write("search could not copy: 0x" + x.HResult.ToString("X8")); h.Info = "Clipboard is busy, try again"; ShowHits(); }
                         return;
                     case HitKind.Setting: if (h.Target == SettingsPage.Ours) { Close_(false); SettingsRequested?.Invoke(); return; } AppCatalog.Open(h.Target); break;
-                    case HitKind.Command: Close_(true); Commands.All().FirstOrDefault(c => c.Id == h.Target)?.Run(); return;
+                    case HitKind.Command: Close_(true); if (h.Act != null) { h.Act(); return; } Commands.All().FirstOrDefault(c => c.Id == h.Target)?.Run(); return;
                     case HitKind.File: if (ctrl) Shell("explorer.exe", "/select,\"" + h.Target + "\"", null); else AppCatalog.Open(h.Target); break;
                     case HitKind.App:
                         if (ctrl) { var app = _apps.Select(a => a.Key).FirstOrDefault(a => a.Id == h.Target); var exe = app?.ExePath; if (string.IsNullOrEmpty(exe)) Shell("shell:AppsFolder\\" + h.Target, null, "runas"); else Shell(exe, app.Args, "runas"); }

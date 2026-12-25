@@ -42,7 +42,7 @@ namespace GlassDesktop
             Title = "Quick panel"; AutomationProperties.SetName(this, "Quick panel");
             _root.RenderTransform = _move; _root.Opacity = 0; Content = _root;
             Build();
-            _volume.Changed += OnVolume; _radios.Changed += OnRadio; _media.Changed += OnMedia; _mix.Changed += OnMix; _remote.Changed += OnRemote; PhoneAudio.Changed += ShowPhones; ClickAway.Watch(this, LostFocusTo);
+            _volume.Changed += OnVolume; _radios.Changed += OnRadio; _media.Changed += OnMedia; _mix.Changed += OnMix; _remote.Changed += OnRemote; PhoneAudio.Changed += ShowPhones; Batteries.Changed += ShowBatteries; ClickAway.Watch(this, LostFocusTo);
             Theme.Changed += Rebuild; SystemEvents.DisplaySettingsChanged += OnDisplay;
             // Read once now so the first opening already shows real values. Nothing stays subscribed.
             _volume.Refresh(); _radios.Refresh(); _media.Refresh(); _mix.Refresh(); _remote.Refresh();
@@ -60,7 +60,7 @@ namespace GlassDesktop
             new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
             IsOpen = true; _root.IsHitTestVisible = true; ShowOutputs(false);
             Position(); Show(); Position();
-            _volume.Start(); _radios.Start(); _media.Start(); _mix.Start(); _remote.Start(); PhoneAudio.Refresh();
+            _volume.Start(); _radios.Start(); _media.Start(); _mix.Start(); _remote.Start(); PhoneAudio.Refresh(); Batteries.Refresh();
             if (ShowActivated) { if (!FocusReturn.Take(Hwnd)) Log.Write("quick panel could not take the keyboard"); Activate(); _slider.Focus(); }
             Animate(1, 160);
             OpenChanged?.Invoke(true);
@@ -89,7 +89,7 @@ namespace GlassDesktop
         protected override void OnClosed(EventArgs e)
         {
             _closing = true; Theme.Changed -= Rebuild; SystemEvents.DisplaySettingsChanged -= OnDisplay;
-            _volume.Changed -= OnVolume; _radios.Changed -= OnRadio; _media.Changed -= OnMedia; _mix.Changed -= OnMix; _remote.Changed -= OnRemote; PhoneAudio.Changed -= ShowPhones;
+            _volume.Changed -= OnVolume; _radios.Changed -= OnRadio; _media.Changed -= OnMedia; _mix.Changed -= OnMix; _remote.Changed -= OnRemote; PhoneAudio.Changed -= ShowPhones; Batteries.Changed -= ShowBatteries;
             _volume.Stop(); _radios.Stop(); _media.Stop(); _mix.Stop(); _remote.Stop();
             base.OnClosed(e);
         }
@@ -132,7 +132,7 @@ namespace GlassDesktop
             _discordRow = new CallRow(); _discordRow.MuteChosen += on => { if (!on && _mixed.DiscordMuted) _mix.SetDiscordMuted(false); _remote.SetDiscordMuted(on); }; _discordRow.DeafenChosen += _remote.SetDiscordDeafened; stack.Children.Add(_discordRow);
             stack.Children.Add(Line(t));
             _wifiRow = new SwitchRow("wifi", "Wi-Fi"); _wifiRow.Flipped += on => _radios.Set(RadioId.WiFi, on); stack.Children.Add(_wifiRow);
-            _btRow = new SwitchRow("bt", "Bluetooth"); _btRow.Flipped += on => _radios.Set(RadioId.Bluetooth, on); stack.Children.Add(_btRow); _phoneBox = new StackPanel(); _phonesShown = null; stack.Children.Add(_phoneBox); ShowPhones();
+            _btRow = new SwitchRow("bt", "Bluetooth"); _btRow.Flipped += on => _radios.Set(RadioId.Bluetooth, on); stack.Children.Add(_btRow); _phoneBox = new StackPanel(); _phonesShown = null; stack.Children.Add(_phoneBox); ShowPhones(); _batteryBox = new StackPanel(); stack.Children.Add(_batteryBox); ShowBatteries();
             // Windows has no supported way for apps to switch these two, so they lead to the page that does.
             stack.Children.Add(Link("night", "Night light", "ms-settings:nightlight")); stack.Children.Add(Link("bell", "Do not disturb", "ms-settings:notifications"));
             var shot = PanelRow.Link("shot", "Screenshot and recording"); shot.Click += (s, e) => { Dismiss(); ScreenshotRequested?.Invoke(_right - PadRight * _scale, _top + PadTop * _scale); }; stack.Children.Add(shot);
@@ -206,6 +206,17 @@ namespace GlassDesktop
             AutomationProperties.SetName(_deviceButton, "Output: " + _device.Text + ". Choose another");
             _speaker.Content = _v.Muted ? PanelChrome.MutedIcon(18, t.SubB) : Ui.Icon("vol", 18, t.SubB); AutomationProperties.SetName(_speaker, _v.Muted ? "Unmute" : "Mute");
         }
+        StackPanel _batteryBox;
+        void ShowBatteries()
+        {
+            if (_batteryBox == null) return; var t = Theme.Current; _batteryBox.Children.Clear();
+            foreach (var b in Batteries.Shown)
+            {
+                var low = b.Level <= Batteries.Low; var icon = StartIcons.Draw("M5 8h11a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2zM21 11v2" + (b.Level > 15 ? "M6.500 11v2" : "") + (b.Level > 45 ? "M10.500 11v2" : "") + (b.Level > 75 ? "M14.500 11v2" : ""), 22, t.SubB); icon.Margin = new Thickness(-1, 0, 9, 0); DockPanel.SetDock(icon, Dock.Left);
+                var level = WidgetParts.Digits(Ui.Text(b.Level + "%" + (low ? ", low" : ""), low ? t.InkB : t.SubB, 13)); var row = new Border { Height = 44, Margin = new Thickness(8, 0, 8, 0), Padding = new Thickness(8, 0, 8, 0), Child = new DockPanel { Children = { icon, WidgetParts.Pair(Ui.Text(b.Name, t.InkB), level) } } }; AutomationProperties.SetName(row, b.Name + ", battery " + level.Text); _batteryBox.Children.Add(row);
+            }
+            if (IsOpen) Post(Position);
+        }
         StackPanel _phoneBox; string _phonesShown;
         void ShowPhones()
         {
@@ -213,9 +224,9 @@ namespace GlassDesktop
             if (key != _phonesShown)
             {
                 _phonesShown = key; _phoneBox.Children.Clear(); if (all.Count == 0) { var pair = PanelRow.Link("phone", "Pair a phone for its audio"); pair.Click += (s, e) => Launch("ms-settings:bluetooth"); _phoneBox.Children.Add(pair); }
-                foreach (var p in all) { var id = p.Id; var row = new SwitchRow("phone", all.Count == 1 ? "Phone audio" : p.Name) { ToolTip = p.Bare != 0 ? "Turn this on, then open Settings, Bluetooth on the phone and tap the name of this PC" : "Plays the sound of " + p.Name + " on this PC" }; row.Flipped += on => { var now = PhoneAudio.All.FirstOrDefault(x => x.Id == id); if (now != null) PhoneAudio.Set(now, on); }; _phoneBox.Children.Add(row); }
+                foreach (var p in all) { var id = p.Id; var row = new SwitchRow("phone", all.Count == 1 ? "Phone audio" : p.Name); row.Flipped += on => { var now = PhoneAudio.All.FirstOrDefault(x => x.Id == id); if (now != null) PhoneAudio.Set(now, on); }; _phoneBox.Children.Add(row); }
             }
-            for (var i = 0; i < all.Count; i++) ((SwitchRow)_phoneBox.Children[i]).Apply(true, PhoneAudio.IsOn(all[i]), PhoneAudio.Text(all[i]));
+            for (var i = 0; i < all.Count; i++) { var r = (SwitchRow)_phoneBox.Children[i]; r.ToolTip = PhoneAudio.Help(all[i]); r.Apply(true, PhoneAudio.IsOn(all[i]), PhoneAudio.Text(all[i])); }
         }
         void ShowRadios() { ShowRadio(_wifiRow, _wifi); ShowRadio(_btRow, _bt); }
         static void ShowRadio(SwitchRow row, RadioInfo s) => row.Apply(s.Available, s.On, !s.Available ? "Not available" : !s.On ? "Off" : string.IsNullOrEmpty(s.Detail) ? "On" : s.Detail);
