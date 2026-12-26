@@ -55,7 +55,7 @@ namespace GlassDesktop
 
         public TopBarWindow(int monitor = 0) : base(false)
         {
-            _monitor = monitor; ForegroundSource = () => WindowTracker.FrontOn(monitor); FullScreenSource = () => WindowTracker.FullScreenOn(monitor) || GameMode.Active || (Settings.Current.TopBarHides && !_peek);
+            _monitor = monitor; ForegroundSource = () => WindowTracker.FrontOn(monitor); FullScreenSource = () => !BarCall.On(monitor) && (WindowTracker.FullScreenOn(monitor) || GameMode.Active || (Settings.Current.TopBarHides && !_peek));
             Title = "Top bar"; Left = Top = 0; Height = BarHeight; Width = 800; FontSize = Ui.Pt(13);
             _slide = new BarTween(0, Slide);
             _minute = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher); _minute.Tick += (s, e) => Tick();
@@ -299,7 +299,7 @@ namespace GlassDesktop
         {
             Menu_?.Dismiss(false);
             var m = new BarMenu(Math.Min(x, _bar.Right - 1), _bar.Bottom + 4 * _scale, MenuActivates, k => ThemeRequested?.Invoke(k), () => QuitRequested?.Invoke(), MenuToggles?.Invoke(), SettingsRequested == null ? (Action)null : () => SettingsRequested(), TaskManagerRequested == null ? (Action)null : () => TaskManagerRequested(), MenuExtras?.Invoke());
-            m.Closed += (s, e) => { if (ReferenceEquals(Menu_, m)) Menu_ = null; };
+            m.Ended += () => { if (ReferenceEquals(Menu_, m)) Menu_ = null; }; m.Closed += (s, e) => { if (ReferenceEquals(Menu_, m)) Menu_ = null; };
             Menu_ = m; m.Show(); if (MenuActivates) m.Activate();
         }
     }

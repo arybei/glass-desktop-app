@@ -53,6 +53,8 @@ namespace GlassDesktop
         /// Honour the Windows "Animation effects" switch.
         public static bool Motion => Settings.Current.AnimationSpeed != "off" && SystemParameters.ClientAreaAnimation;
         /// A duration at the chosen speed.
+        /// How long everything of ours takes to fade away. A little shorter than coming, long enough to be seen.
+        public const int Out = 160;
         public static double Ms(double ms) { var s = Settings.Current.AnimationSpeed; return s == "slow" ? ms * 1.8 : s == "fast" ? ms * .55 : ms; }
         /// Slides an element that has just moved from where it was (dx away) to where it is now.
         public static void Glide(FrameworkElement e, double dx, double ms = 220)

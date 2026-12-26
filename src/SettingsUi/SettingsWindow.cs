@@ -68,7 +68,7 @@ namespace GlassDesktop
             DockPanel.SetDock(head, Dock.Top); side.Children.Add(head); var seek = SearchBox(); DockPanel.SetDock(seek, Dock.Top); side.Children.Add(seek); side.Children.Add(SlimScroll.Around(_nav)); _nav.VerticalAlignment = VerticalAlignment.Top;
             var line = new Border { Width = 1 }; line.SetResourceReference(Border.BackgroundProperty, "Line");
             var close = new Button { Width = 32, Height = 32, Content = SettingsLook.Icon("m6 6 12 12M18 6 6 18", 16, "Ink"), Margin = new Thickness(0, 12, 12, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
-            SettingsLook.Button(close, 6, "Close"); close.Click += (s, e) => Close(); _controls["Close"] = close;
+            SettingsLook.Button(close, 6, "Close"); close.Click += (s, e) => Leave(); _controls["Close"] = close;
             var right = new Grid(); right.Children.Add(_pages); right.Children.Add(_hits = Hits()); right.Children.Add(close);
             var body = new DockPanel(); DockPanel.SetDock(side, Dock.Left); DockPanel.SetDock(line, Dock.Left); body.Children.Add(side); body.Children.Add(line); body.Children.Add(right);
             KeyboardNavigation.SetTabNavigation(body, KeyboardNavigationMode.Cycle);
@@ -95,7 +95,7 @@ namespace GlassDesktop
             if (first)
             {
                 new WindowInteropHelper(this).EnsureHandle();
-                double sc; Native.PrimaryMonitor(out sc); var a = Work(Native.MonitorFromPoint(new Native.POINT(), 1)); double w = Width * sc, h = Height * sc;
+                double sc; Native.MonitorAt(MonitorForTest, out sc); var a = Work(Native.Monitors()[MonitorForTest]); double w = Width * sc, h = Height * sc;
                 Place(a.Left + (a.Width - w) / 2, a.Top + (a.Height - h) / 2, w, h); Fit(sc); var was = Places.Of("Settings");
                 if (was != null && ShowActivated)
                 {
@@ -109,7 +109,7 @@ namespace GlassDesktop
                     BeginAnimation(ShownProperty, fade);
                 }
             }
-            else { Sync(); KeepInFront(true); }
+            else { Sync(); KeepInFront(true); if (_leaving) { _leaving = false; _surface.IsHitTestVisible = true; BeginAnimation(ShownProperty, new DoubleAnimation(1, Ui.Time(120)) { EasingFunction = Ui.Ease }); } }
             if (!ShowActivated) return;
             if (!FocusReturn.Take(Hwnd)) Log.Write("settings could not take the keyboard");
             Activate(); if (first) (_nav.SelectedItem as ListBoxItem)?.Focus();
@@ -151,12 +151,21 @@ namespace GlassDesktop
                 var m = Keyboard.Modifiers; if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) m |= ModifierKeys.Windows;
                 if (e.IsRepeat || Record(k, m)) { e.Handled = true; return; }
             }
-            else if (k == Key.Escape && Keyboard.Modifiers == ModifierKeys.None) { e.Handled = true; if (_seek.Text.Length > 0) { _seek.Text = ""; _seek.Focus(); } else Close(); return; }
+            else if (k == Key.Escape && Keyboard.Modifiers == ModifierKeys.None) { e.Handled = true; if (_seek.Text.Length > 0) { _seek.Text = ""; _seek.Focus(); } else Leave(); return; }
+            else if (k == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt) { e.Handled = true; Leave(); return; }
             else if (k == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; _seek.Focus(); _seek.SelectAll(); return; }
             base.OnPreviewKeyDown(e);
         }
         protected override void OnDeactivated(EventArgs e) { base.OnDeactivated(e); StopRecording(); StopKey(); }
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { base.OnClosing(e); if (!e.Cancel && IsVisible) FocusReturn.Now(); }
+        internal static int MonitorForTest; bool _leaving;
+        /// Fades out and then closes; opened again meanwhile, it comes back.
+        void Leave()
+        {
+            if (_leaving) return; if (!Ui.Motion || !IsVisible) { Close(); return; }
+            FocusReturn.Now(); _leaving = true; _surface.IsHitTestVisible = false; var fade = new DoubleAnimation(0, Ui.Time(Ui.Out)) { EasingFunction = Ui.Ease }; fade.Completed += (s, e) => { if (_leaving) Close(); }; BeginAnimation(ShownProperty, fade);
+        }
+        internal void LeaveForTest() => Leave();
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { base.OnClosing(e); if (!e.Cancel && IsVisible && !_leaving) FocusReturn.Now(); }
         protected override void OnClosed(EventArgs e)
         {
             Theme.Changed -= OnTheme; Settings.Changed -= Sync; SystemEvents.DisplaySettingsChanged -= OnDisplay;
@@ -264,7 +273,8 @@ namespace GlassDesktop
             _recorder.Click += (s, e) => { if (_recording) StopRecording(); else StartRecording(); };
             _recorder.LostKeyboardFocus += (s, e) => StopRecording();
             var row = Row("Search shortcut", RecorderIdle, _recorder, out _recorderHelp); AutomationProperties.SetLiveSetting(_recorderHelp, AutomationLiveSetting.Polite); ShowHotkey(_hotkey);
-            return new[] { Switch("Windows key opens the Glass Start menu", "When off, it opens the Windows one", () => Settings.Current.WindowsKeyOpensStart, v => Settings.Current.WindowsKeyOpensStart = v), row,
+            return new[] { Switch("Windows key opens the Glass Start menu", "When off, it opens the Windows one", () => Settings.Current.WindowsKeyOpensStart, v => Settings.Current.WindowsKeyOpensStart = v),
+                Switch("Start brings the bar and the dock", "Over a full-screen window too, for as long as you use them", () => Settings.Current.StartShowsBars, v => Settings.Current.StartShowsBars = v), row,
                 Switch("Find every file on this PC", "Keeps all file names in memory, about 300 MB. When off, search covers your own folders", () => Settings.Current.FastFileSearch, v => Settings.Current.FastFileSearch = v),
                 Switch("Steam games and quick words", "\u201Cyt lo-fi\u201D for YouTube, and gh, g, maps and wiki. They open in your browser", () => Settings.Current.SearchExtras, v => Settings.Current.SearchExtras = v) };
         }
@@ -398,7 +408,13 @@ namespace GlassDesktop
             Switch("Clipboard history", "Forgotten when Gloop quits", () => Settings.Current.ClipboardHistory, v => Settings.Current.ClipboardHistory = v),
             Switch("Quick notes", "Saved on this PC only", () => Settings.Current.QuickNotes, v => Settings.Current.QuickNotes = v),
             Switch("Messages as a glass pill", "Top right, not seen in shared screens. Turn on Do not disturb under the clock, or Windows shows its own as well", () => Settings.Current.MessagePill, v => Settings.Current.MessagePill = v),
+            Switch("Hide repeated messages", "Shows a message once when a second app or your phone sends it too", () => Settings.Current.HideRepeats, v => Settings.Current.HideRepeats = v),
             Switch("Notifications under the clock", "Together with the calendar", () => Settings.Current.NotificationPanel, v => Settings.Current.NotificationPanel = v),
+            Switch("Clips", "Keeps the last moments of your screen ready in memory. " + Shortcut.Show(Settings.Current.ClipHotkey) + " saves them, in games too", () => Settings.Current.Clips, v => Settings.Current.Clips = v),
+            Choice("Length of a clip", "Longer ones need more memory, two minutes about 400 MB", new[] { "15 s", "30 s", "1 min", "2 min" }, new[] { "15", "30", "60", "120" }, () => Settings.Current.ClipSeconds.ToString(), v => Settings.Current.ClipSeconds = int.Parse(v)),
+            Native.Monitors().Count < 2 ? null : Choice("Screen for clips", "Always all of it, never just a game. With every screen, a clip shows the one your pointer is on", Native.Monitors().Select((m, i) => i == 0 ? "Main" : "Screen " + (i + 1)).Concat(new[] { "Every" }).ToArray(), Native.Monitors().Select((m, i) => i.ToString()).Concat(new[] { "all" }).ToArray(), () => Settings.Current.ClipScreen, v => Settings.Current.ClipScreen = v),
+            Choice("Pictures per second in clips", null, new[] { "30", "60" }, new[] { "30", "60" }, () => Settings.Current.ClipFps.ToString(), v => Settings.Current.ClipFps = int.Parse(v)),
+            Switch("Your microphone in clips", "Together with what the PC plays", () => Settings.Current.ClipMic, v => Settings.Current.ClipMic = v),
             Switch("Today", "Weather, reminders, coins and your last note, once a day when you sit down", () => Settings.Current.TodayPanel, v => Settings.Current.TodayPanel = v),
             Switch("Screen time", "Counts the time per app, on this PC only", () => Settings.Current.ScreenTime, v => Settings.Current.ScreenTime = v),
             DiscordStatus.Available ? Switch("Status in Discord", "Your friends see \u201CPlaying Gloop\u201D for how long, and a GitHub button", () => Settings.Current.DiscordStatus, v => Settings.Current.DiscordStatus = v) : null,

@@ -200,7 +200,7 @@ namespace GlassDesktop
         /// Physical px; cached and frozen; any thread. Null when there is none. Ids that are plain exe paths work too.
         public static ImageSource GetIcon(string id, int px)
         {
-            if (string.IsNullOrEmpty(id) || px <= 0) return null;
+            if (string.IsNullOrEmpty(id) || px <= 0) return null; var chosen = AppIcons.Of(id, px); if (chosen != null) return chosen;
             if (FilesApp.Is(id)) { ImageSource own; var key = "a|" + px + "|" + id; if (!Icons.TryGetValue(key, out own)) Icons[key] = own = RecycleBin.Stock(3, px); return own; }      // a folder
             return Cached("a|" + px + "|" + id, true, () =>
             {

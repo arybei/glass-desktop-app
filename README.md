@@ -21,7 +21,7 @@ The pictures on this page are drawn by the app's own windows, with made-up songs
 - [Dock](#dock): [groups](#app-groups), [folders](#folders), [window previews](#window-previews)
 - [Start menu](#start-menu) and [search](#search)
 - [Windows](#windows): [Alt+Tab](#alttab), [overview](#window-overview), [zones](#zones), [arrange](#arrange-a-window), [stacks](#stacks), [links](#links), [Win+D](#wind), [workspaces](#workspaces), [hot corners](#hot-corners)
-- [Tools](#tools): [quick look](#quick-look), [notes](#quick-notes), [clipboard](#clipboard-history), [screenshots and recording](#screenshots-and-screen-recording), [copy text](#copy-text-from-the-screen), [reminders](#reminders-and-timers), [today](#today), [screen time](#screen-time), [volume](#volume), [widgets](#desktop-widgets)
+- [Tools](#tools): [quick look](#quick-look), [notes](#quick-notes), [clipboard](#clipboard-history), [screenshots and recording](#screenshots-and-screen-recording), [clips](#clips), [copy text](#copy-text-from-the-screen), [reminders](#reminders-and-timers), [today](#today), [screen time](#screen-time), [volume](#volume), [widgets](#desktop-widgets)
 - [Coins](#coins): [chart and card](#chart-and-coin-card), [alerts](#coin-alerts), [recent coins](#recent-coins), [wallets](#wallets), [trading mode](#trading-mode)
 - [Shortcuts](#shortcuts), [settings](#settings), [games](#games)
 - [What goes online](#what-goes-online)
@@ -39,7 +39,7 @@ The pictures on this page are drawn by the app's own windows, with made-up songs
 
 **Remove:** Windows Settings, Apps, Installed apps, Gloop.
 
-**Memory:** about 520 MB on the PC it was measured on. Up to 300 MB of that is the list of file names for instant search, which you can turn off.
+**Memory:** about 520 MB on the PC it was measured on. Up to 300 MB of that is the list of file names for instant search, which you can turn off. Clips need more while they are on, about 400 MB for two minutes.
 
 ## Top bar
 
@@ -146,7 +146,7 @@ A capsule of glass comes out of the middle of the bar for a new song, a recordin
 
 ### Messages as a pill
 
-Notifications can arrive as a pill of glass in the top right corner: who wrote, the app, and the text. A drop of glass comes out of the top bar and spreads into the pill, and is drawn back up when it leaves. The other windows swell and settle softly too. All of it stops when animations are off in the settings. Click it to open the app, or close it with the cross. It stays out of recordings, shared screens and games. Turn it on under Settings, Tools, and turn on Do not disturb under the clock, or Windows shows its own as well.
+Notifications can arrive as a pill of glass in the top right corner: who wrote, the app, and the text. A drop of glass comes out of the top bar and spreads into the pill, and is drawn back up when it leaves. The other windows swell and settle softly too. All of it stops when animations are off in the settings. Click it to open the app, or close it with the cross. It stays out of recordings, shared screens and games. A message that a second app or your phone sends too is shown once. Turn it on under Settings, Tools, and turn on Do not disturb under the clock, or Windows shows its own as well.
 
 ### Drop shelf
 
@@ -161,6 +161,7 @@ Drag files to the top bar to park them, then drag them out again somewhere else,
 Your pinned and open apps, with the real app icons. A line below an icon marks an open app. Icons grow under the pointer, and you can change the size, the spacing, the corners and how much they grow.
 
 - Drag icons to change their order. Right-click for pinning, windows and dock settings.
+- Right-click an app and choose "Change icon" to give it a picture of your own, or the icon of another program.
 - Turn the mouse wheel over an icon to change the volume of that app alone.
 - Chat apps show their number of unread messages.
 - A ring shows the progress while a browser downloads a file.
@@ -190,7 +191,7 @@ Rest the pointer on an icon to see live pictures of its windows. Click one to go
 
 <img src="docs/pictures/start-menu.png" width="680" alt="The Start menu with pinned apps">
 
-The Windows key opens a Start menu in the same glass, with your pinned apps, all apps, and buttons for settings, lock and power. Click your name for Documents, Downloads and Pictures. You can turn it off to keep the one from Windows. Combinations such as Win+E work as before.
+The Windows key opens a Start menu in the same glass, with your pinned apps, all apps, and buttons for settings, lock and power. Click your name for Documents, Downloads and Pictures. You can turn it off to keep the one from Windows. Combinations such as Win+E work as before. Over a full-screen window, the bar and the dock come along for as long as you use them.
 
 ## Search
 
@@ -299,6 +300,12 @@ Ctrl+Alt+V shows what you copied. Enter pastes, Delete removes and Ctrl+P pins. 
 <img src="docs/pictures/screenshot-and-recording.png" width="826" alt="The panel for screenshots and recordings">
 
 Take a picture of an area, a window or the whole screen: it is copied and saved. Or record one of them as an MP4 video, with or without sound.
+
+### Clips
+
+Keeps the last seconds of a whole screen, with the sound of the PC. Press Alt+F8 to save them as a video in `Videos\Gloop clips`. It never switches to a single game or window, and the shortcut is meant to work in games too.
+
+Off until you turn it on under Settings, Tools. There you also set the length (15 seconds to 2 minutes), the screen, 30 or 60 pictures per second, and whether your microphone is heard. While it is on, the screen is recorded all the time, but only into memory: nothing is written to the disk until you press the shortcut.
 
 ### Copy text from the screen
 

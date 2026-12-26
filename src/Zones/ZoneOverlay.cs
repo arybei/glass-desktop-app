@@ -32,11 +32,17 @@ namespace GlassDesktop
         public void ShowOn(Native.RECT area, double scale, Native.RECT[] zones, int first, int last)
         {
             var moved = !IsVisible || area.Left != _sheet.Area.Left || area.Top != _sheet.Area.Top || area.Width != _sheet.Area.Width || area.Height != _sheet.Area.Height;
+            if (_going) { _going = false; BeginAnimation(OpacityProperty, new DoubleAnimation(1, Ui.Time(80))); }
             if (!moved && first == _sheet.First && last == _sheet.Last) return;
             _sheet.Zones = zones; _sheet.Area = area; _sheet.Scale = scale; _sheet.First = first; _sheet.Last = last; _sheet.InvalidateVisual(); if (!moved) return;
             new WindowInteropHelper(this).EnsureHandle(); Put(area); if (!IsVisible) { if (Ui.Motion) BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ui.Time(100))); Show(); } Put(area);
         }
         void Put(Native.RECT a) { for (var i = 0; i < 2; i++) Native.SetWindowPos(_hwnd, Native.HWND_TOPMOST, a.Left, a.Top, a.Width, a.Height, Native.SWP_NOACTIVATE); }     // twice: the first may change the scale
-        public void Away() { if (IsVisible) { BeginAnimation(OpacityProperty, null); Hide(); } }
+        bool _going;
+        public void Away()
+        {
+            if (!IsVisible || _going) return; if (!Ui.Motion) { BeginAnimation(OpacityProperty, null); Hide(); return; }
+            _going = true; var a = new DoubleAnimation(0, Ui.Time(Ui.Out)) { EasingFunction = Ui.Ease }; a.Completed += (s, e) => { if (!_going) return; _going = false; BeginAnimation(OpacityProperty, null); Hide(); }; BeginAnimation(OpacityProperty, a);
+        }
     }
 }

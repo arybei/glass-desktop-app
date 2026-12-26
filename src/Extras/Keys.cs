@@ -7,12 +7,13 @@ using System.Windows.Input;
 
 namespace GlassDesktop
 {
-    internal sealed class KeyDef { public string Id, Name, Help; public Func<Settings, string> Get; public Action<Settings, string> Set; public Func<Settings, bool> On = s => true; }
+    internal sealed class KeyDef { public string Id, Name, Help; public Func<Settings, string> Get; public Action<Settings, string> Set; public Func<Settings, bool> On = s => true; /* in games and over full-screen windows too */ public bool Always; }
     /// Every shortcut of ours that the user can change. The search shortcut has a fallback of its own and stays apart.
     internal static class Keys
     {
         public static readonly List<KeyDef> All = new List<KeyDef>
         {
+            new KeyDef { Id = "clip", Name = "Save a clip", Always = true, Get = s => s.ClipHotkey, Set = (s, v) => s.ClipHotkey = v, On = s => s.Clips },
             new KeyDef { Id = "clipboard", Name = "Clipboard history", Get = s => s.ClipboardHotkey, Set = (s, v) => s.ClipboardHotkey = v, On = s => s.ClipboardHistory },
             new KeyDef { Id = "notes", Name = "Quick notes", Get = s => s.NotesHotkey, Set = (s, v) => s.NotesHotkey = v, On = s => s.QuickNotes },
             new KeyDef { Id = "overview", Name = "Window overview", Get = s => s.OverviewHotkey, Set = (s, v) => s.OverviewHotkey = v },
@@ -26,7 +27,7 @@ namespace GlassDesktop
         };
         /// While new keys are being pressed none of the old ones may act.
         public static bool Paused { get => _paused; set { if (_paused == value) return; _paused = value; PausedChanged?.Invoke(); } } static bool _paused; public static event Action PausedChanged;
-        public static string Active(KeyDef k) { var s = Settings.Current; return _paused || GameMode.Active || !k.On(s) ? null : k.Get(s); }
+        public static string Active(KeyDef k) { var s = Settings.Current; return _paused || GameMode.Active && !k.Always || !k.On(s) ? null : k.Get(s); }
         /// What else of ours has these keys.
         public static string UsedBy(string combo, KeyDef except) => string.Equals(Settings.Current.SearchHotkey, combo, StringComparison.OrdinalIgnoreCase) ? "Search" : All.FirstOrDefault(k => k != except && string.Equals(k.Get(Settings.Current), combo, StringComparison.OrdinalIgnoreCase))?.Name;
     }

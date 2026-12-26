@@ -63,7 +63,7 @@ namespace GlassDesktop
         {
             _top = h; Native.POINT p; if (AtForTest != null) p = AtForTest.Value; else Native.GetCursorPos(out p); double s; var m = Native.Area(Native.MonitorFromPoint(p, 2), out s); var below = p.Y < m.Top + m.Height / 2; _chosen = false; if (_ours != null) { p = _at; below = _below; } _at = p; _below = below;
             var old = _ours; var ours = _ours = new DockMenu(items, p.X, below ? p.Y + 4 * s : p.Y - 4 * s, false) { Below = below }; old?.Dismiss(false); // A chosen row closes the menu before it runs, so look a moment later.
-            ours.Closed += (o, e) => ours.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (_ours != ours) return; ClickAway.Catch(default(System.Windows.Int32Rect), null); if (_chosen) return; _ours = null; Cancel(); Forget(); })); ours.Show(); ClickAway.Catch(ours.Bounds, ours.Press);
+            ours.Ended += () => ours.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (_ours != ours) return; ClickAway.Catch(default(System.Windows.Int32Rect), null); if (_chosen) return; _ours = null; Cancel(); Forget(); })); ours.Show(); ClickAway.Catch(ours.Bounds, ours.Press);
         }
         static Native.POINT _at; static bool _below; internal static Native.POINT? AtForTest;
         static void Cancel() { var g = new GuiInfo { Size = Marshal.SizeOf(typeof(GuiInfo)) }; if (_root != IntPtr.Zero && GetGUIThreadInfo(_thread, ref g) && g.MenuOwner != IntPtr.Zero) PostMessage(g.MenuOwner, 0x1F, IntPtr.Zero, IntPtr.Zero); }

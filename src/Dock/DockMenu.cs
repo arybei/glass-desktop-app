@@ -46,7 +46,7 @@ namespace GlassDesktop
             b.MouseEnter += (s, a) => { if (_takesKeys) b.Focus(); Point_(_rows.Children.IndexOf(b)); };
             b.GotKeyboardFocus += (s, a) => b.Background = Theme.Current.HoverB;
             b.LostKeyboardFocus += (s, a) => b.Background = Brushes.Transparent;
-            b.Click += (s, a) => { Dismiss(!e.Leaves); e.Run(); };
+            b.Click += (s, a) => { if (_closing) return; Dismiss(!e.Leaves); e.Run(); };
             return b;
         }
         /// A click that was caught before Windows saw it, in screen pixels.
@@ -82,19 +82,22 @@ namespace GlassDesktop
         protected override void OnContentRendered(EventArgs e) { base.OnContentRendered(e); if (IsActive) (_rows.Children[0] as Button)?.Focus(); }
         void Tick(object s, EventArgs e)
         {
-            _fade.Step(((RenderingEventArgs)e).RenderingTime); Opacity = _fade.Value; SetGlassOpacity(_fade.Value);
-            if (!_fade.Active) CompositionTarget.Rendering -= Tick;
+            _fade.Step(((RenderingEventArgs)e).RenderingTime); Opacity = _fade.Value; SetGlassOpacity(_fade.Value); if (_fade.Active) return;
+            CompositionTarget.Rendering -= Tick; if (_closing) Close();
         }
-        protected override void OnPreviewKeyDown(KeyEventArgs e) { if (e.Key == Key.Escape) { e.Handled = true; Dismiss(true); } base.OnPreviewKeyDown(e); }
+        protected override void OnPreviewKeyDown(KeyEventArgs e) { if (_closing) { e.Handled = true; return; } if (e.Key == Key.Escape) { e.Handled = true; Dismiss(true); } base.OnPreviewKeyDown(e); }
 
         void Dismiss() => Dismiss(false);
+        /// The menu is no longer in use; it may still be fading. Raised once, before the chosen row runs.
+        internal event Action Ended; bool _left; void Leave() { if (_left) return; _left = true; Ended?.Invoke(); }
         /// Closes the menu; after Escape the window that had the focus gets it back.
         internal void Dismiss(bool restore)
         {
             if (_closing) return; _closing = true;
             if (restore && _before != IntPtr.Zero && Native.GetForegroundWindow() == Hwnd) SetForegroundWindow(_before);
-            Close();
+            Leave(); if (!Ui.Motion || !IsVisible) { Close(); return; }
+            LetClicksThrough(); _fade.To(0, Ui.Out); CompositionTarget.Rendering -= Tick; CompositionTarget.Rendering += Tick;
         }
-        protected override void OnClosed(EventArgs e) { _closing = true; CompositionTarget.Rendering -= Tick; Theme.Changed -= Dismiss; base.OnClosed(e); }
+        protected override void OnClosed(EventArgs e) { _closing = true; CompositionTarget.Rendering -= Tick; Theme.Changed -= Dismiss; Leave(); base.OnClosed(e); }
     }
 }

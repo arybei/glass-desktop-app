@@ -50,7 +50,7 @@ namespace GlassDesktop
             Animate(1, 160); OpenChanged?.Invoke(true);
         }
         public void Dismiss() => Close_(true);
-        void Close_(bool back) { if (!IsOpen) return; IsOpen = false; _root.IsHitTestVisible = false; if (back) FocusReturn.Now(); Animate(0, 90); OpenChanged?.Invoke(false); }
+        void Close_(bool back) { if (!IsOpen) return; IsOpen = false; _root.IsHitTestVisible = false; if (back) FocusReturn.Now(); Animate(0, Ui.Out); OpenChanged?.Invoke(false); }
         protected override void OnPreviewKeyDown(KeyEventArgs e) { if (e.Key == Key.Escape) { e.Handled = true; Dismiss(); } base.OnPreviewKeyDown(e); }
 
         void Position()

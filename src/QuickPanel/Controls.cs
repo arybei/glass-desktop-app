@@ -15,8 +15,9 @@ namespace GlassDesktop
     /// Flat hover surface and focus ring shared by every button in the panel.
     internal static class PanelChrome
     {
-        public static void Apply(ButtonBase b, double radius)
+        public static void Apply(ButtonBase b, double radius, Func<Brush> rest = null, Func<Brush> over = null)
         {
+            if (rest == null) rest = () => Brushes.Transparent; if (over == null) over = () => Theme.Current.HoverB;
             var border = new FrameworkElementFactory(typeof(Border));
             border.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
             border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
@@ -26,9 +27,9 @@ namespace GlassDesktop
             content.SetValue(FrameworkElement.VerticalAlignmentProperty, new TemplateBindingExtension(Control.VerticalContentAlignmentProperty));
             border.AppendChild(content);
             b.Template = new ControlTemplate(typeof(ButtonBase)) { VisualTree = border };
-            b.Background = Brushes.Transparent; b.VerticalContentAlignment = VerticalAlignment.Center; b.FocusVisualStyle = Ring(new Thickness(0), radius);
+            b.Background = rest(); b.VerticalContentAlignment = VerticalAlignment.Center; b.FocusVisualStyle = Ring(new Thickness(0), radius);
             KeyboardNavigation.SetAcceptsReturn(b, true);
-            void Hover() => b.Background = b.IsMouseOver && b.IsEnabled ? Theme.Current.HoverB : Brushes.Transparent;
+            void Hover() => b.Background = b.IsMouseOver && b.IsEnabled ? over() : rest();
             b.MouseEnter += (s, e) => Hover(); b.MouseLeave += (s, e) => Hover(); b.IsEnabledChanged += (s, e) => Hover();
         }
         public static Style Ring(Thickness margin, double radius)
@@ -46,8 +47,26 @@ namespace GlassDesktop
         }
     }
 
+    /// The raised fields of the quick panel.
+    internal static class PanelTile
+    {
+        public const double Radius = 12, High = 56;
+        public static Brush Rest() => Shade(1.1); public static Brush Over() => Shade(2);
+        static Brush Shade(double k) { var c = Theme.Current.Hover; c.A = (byte)Math.Min(255, c.A * k); return Theme.B(c); }
+        public static Border Card(UIElement child) => new Border { CornerRadius = new CornerRadius(Radius), Background = Rest(), Child = child };
+        /// Round, filled while the thing is on.
+        public static Border Chip(FrameworkElement icon) { icon.HorizontalAlignment = HorizontalAlignment.Center; icon.VerticalAlignment = VerticalAlignment.Center; return new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Child = icon, VerticalAlignment = VerticalAlignment.Center }; }
+        /// Icon, name and a line below it.
+        public static DockPanel Fill(FrameworkElement chip, TextBlock name, TextBlock state, FrameworkElement end = null)
+        {
+            chip.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(chip, Dock.Left); var d = new DockPanel { Children = { chip } }; if (end != null) { end.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(end, Dock.Right); d.Children.Add(end); }
+            d.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { name, state } }); return d;
+        }
+    }
+
     internal sealed class PanelButton : Button
     {
+        public PanelButton(string name) { PanelChrome.Apply(this, PanelTile.Radius, PanelTile.Rest, PanelTile.Over); AutomationProperties.SetName(this, name); }
         public PanelButton(double radius, string name) { PanelChrome.Apply(this, radius); AutomationProperties.SetName(this, name); }
     }
 
@@ -59,6 +78,10 @@ namespace GlassDesktop
         /// Muted: the level stays readable but no longer looks active.
         public bool Dimmed { get => (bool)GetValue(DimmedProperty); set => SetValue(DimmedProperty, value); }
 
+        /// Tall: a filled field with room for an icon and the number inside. Slim: a thin line for the many. Quiet: not in the accent colour.
+        public bool Tall, Slim, Quiet; internal const double TallHigh = 36;
+        /// Where the fill ends, as drawn; what lies on it needs another colour.
+        internal double Edge => ActualWidth * Value / 100;
         public VolumeSlider()
         {
             Minimum = 0; Maximum = 100; SmallChange = 2; LargeChange = 10; Height = 44; Focusable = true; Template = null;
@@ -68,8 +91,21 @@ namespace GlassDesktop
         public void Step(double by) => SetCurrentValue(ValueProperty, Math.Max(Minimum, Math.Min(Maximum, Value + by)));
         internal static double ValueAt(double x, double width) => width <= Thumb ? 0 : Math.Round(Math.Max(0, Math.Min(1, (x - Thumb / 2) / (width - Thumb))) * 100);
 
+        double Read(MouseEventArgs e) { var x = e.GetPosition(this).X; return Tall ? ActualWidth < 1 ? 0 : Math.Round(Math.Max(0, Math.Min(1, x / ActualWidth)) * 100) : ValueAt(x, ActualWidth); }
+        static Brush Soft(Theme t, double a) { var c = t.Ink; c.A = (byte)(255 * a); return Theme.B(c); }
+        void RenderTall(DrawingContext d, Theme t)
+        {
+            double w = ActualWidth, h = Math.Min(TallHigh, ActualHeight), y = (ActualHeight - h) / 2; if (w < 1) return; var all = new Rect(0, y, w, h); d.DrawSquircle(Soft(t, .10), null, all, 10); if (!IsEnabled || Value <= 0) return;
+            d.PushClip(Squircle.Shape(all, 10)); d.DrawRectangle(Dimmed ? Soft(t, .22) : Quiet ? Soft(t, .82) : t.AccentB, null, new Rect(0, y, Edge, h)); d.Pop();
+        }
         protected override void OnRender(DrawingContext d)
         {
+            if (Tall) { d.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); RenderTall(d, Theme.Current); return; }
+            if (Slim)
+            {
+                var c = Theme.Current; double a = ActualWidth, m = ActualHeight / 2, at = Thumb / 2 + Math.Max(0, a - Thumb) * Value / 100; d.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); d.DrawRoundedRectangle(Soft(c, .14), null, new Rect(0, m - 2, a, 4), 2, 2); if (!IsEnabled) return;
+                var on = Soft(c, Dimmed ? .3 : .8); d.DrawRoundedRectangle(on, null, new Rect(0, m - 2, at, 4), 2, 2); d.DrawEllipse(Dimmed ? c.OffB : c.InkB, null, new Point(at, m), 6, 6); return;
+            }
             var t = Theme.Current; double w = ActualWidth, y = ActualHeight / 2, x = Thumb / 2 + Math.Max(0, w - Thumb) * Value / 100;
             d.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
             var fill = Dimmed || !IsEnabled ? t.OffB : t.AccentB;
@@ -78,8 +114,8 @@ namespace GlassDesktop
             d.DrawRoundedRectangle(fill, null, new Rect(0, y - Track / 2, x, Track), Track / 2, Track / 2);
             d.DrawEllipse(fill, null, new Point(x, y), Thumb / 2, Thumb / 2);
         }
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { Focus(); if (CaptureMouse()) SetCurrentValue(ValueProperty, ValueAt(e.GetPosition(this).X, ActualWidth)); e.Handled = true; }
-        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (IsMouseCaptured) SetCurrentValue(ValueProperty, ValueAt(e.GetPosition(this).X, ActualWidth)); }
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { Focus(); if (CaptureMouse()) SetCurrentValue(ValueProperty, Read(e)); e.Handled = true; }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (IsMouseCaptured) SetCurrentValue(ValueProperty, Read(e)); }
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (IsMouseCaptured) ReleaseMouseCapture(); e.Handled = true; }
         protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (!e.Handled && Keyboard.Modifiers == ModifierKeys.None) e.Handled = Press(e.Key); }
         internal bool Press(Key k)
@@ -131,28 +167,34 @@ namespace GlassDesktop
     /// Icon, label, state text, switch. A ToggleButton, so Space, Enter and the Toggle pattern work.
     internal sealed class SwitchRow : ToggleButton
     {
-        readonly TextBlock _label, _state; readonly SwitchMark _mark = new SwitchMark(); bool _applying;
+        readonly TextBlock _label, _state; readonly SwitchMark _mark = new SwitchMark(); bool _applying; readonly Border _chip; readonly string _icon; bool _can = true;
         /// The user (or UI Automation) flipped it.
         public event Action<bool> Flipped;
         public string StateText => _state.Text;
 
-        public SwitchRow(string icon, string label)
+        /// tile: a field with a round icon that is filled while it is on, in place of a line with a switch.
+        public SwitchRow(string icon, string label, bool tile = false)
         {
-            PanelChrome.Apply(this, 6); HorizontalContentAlignment = HorizontalAlignment.Stretch; AutomationProperties.SetName(this, label);
+            _icon = icon; if (tile) PanelChrome.Apply(this, PanelTile.Radius, PanelTile.Rest, PanelTile.Over); else PanelChrome.Apply(this, 6); HorizontalContentAlignment = HorizontalAlignment.Stretch; AutomationProperties.SetName(this, label);
             _label = Ui.Text(label, Theme.Current.InkB); _state = Ui.Text("", Theme.Current.SubB, 13);
-            Content = PanelRow.Layout(icon, _label, _state, _mark); PanelRow.Size(this);
+            if (tile) { _label.FontSize = Ui.Pt(13); _label.FontWeight = FontWeights.SemiBold; _state.FontSize = Ui.Pt(12); _chip = PanelTile.Chip(Ui.Icon(icon, 18, Theme.Current.SubB)); Content = PanelTile.Fill(_chip, _label, _state); Height = PanelTile.High; Padding = new Thickness(12, 0, 8, 0); }
+            else { Content = PanelRow.Layout(icon, _label, _state, _mark); PanelRow.Size(this); }
             Checked += (s, e) => Changed(true); Unchecked += (s, e) => Changed(false);
         }
         void Changed(bool on)
         {
-            _mark.Set(on, true);
+            _mark.Set(on, true); Paint();
             if (_applying) return;
             SetText(on ? "On" : "Off"); Flipped?.Invoke(on);
         }
         public void Apply(bool available, bool on, string text)
         {
-            _applying = true; IsEnabled = available; IsChecked = available && on; _applying = false;
+            _applying = true; _can = available; IsEnabled = available; IsChecked = available && on; _applying = false; Paint();
             _mark.Opacity = available ? 1 : .45; _label.Foreground = available ? Theme.Current.InkB : Theme.Current.MuteB; SetText(text);
+        }
+        void Paint()
+        {
+            if (_chip == null) return; var t = Theme.Current; var on = IsChecked == true && _can; _chip.Background = on ? t.AccentB : t.LineB; var i = Ui.Icon(_icon == "mic" && !on && _can ? "micoff" : _icon, 18, on ? t.KnobB : _can ? t.InkB : t.MuteB); i.HorizontalAlignment = HorizontalAlignment.Center; _chip.Child = i;
         }
         void SetText(string s) { _state.Text = s; AutomationProperties.SetItemStatus(this, s); }
         protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
@@ -181,6 +223,8 @@ namespace GlassDesktop
             _slider.ValueChanged += (s, e) => { if (_applying) return; _muted = false; Paint(); LevelChosen?.Invoke(Key, (int)Math.Round(e.NewValue)); };
             SetDock(_mute, Dock.Left); SetDock(_value, Dock.Right); Children.Add(_mute); Children.Add(_value); Children.Add(_slider);
         }
+        /// Thin and in plain ink, for the panel where many stand under each other.
+        public AppSoundRow Slim() { Height = 34; Margin = new Thickness(12, 0, 12, 0); _slider.Height = 34; _slider.Slim = true; _icon.Width = _icon.Height = 18; _value.FontSize = Ui.Pt(12); return this; }
         public void Show(AppSound a)
         {
             if (_slider.IsMouseCaptured) return;        // never pull the thumb out of the hand
@@ -188,7 +232,7 @@ namespace GlassDesktop
         }
         void Paint()
         {
-            var t = Theme.Current; _slider.Dimmed = _muted; _icon.Opacity = _muted ? .4 : 1; _value.Text = _muted ? "Off" : Math.Round(_slider.Value).ToString(); _value.Foreground = _muted ? t.MuteB : t.InkB;
+            var t = Theme.Current; _slider.Dimmed = _muted; _icon.Opacity = _muted ? .4 : 1; _value.Text = _muted ? "Off" : Math.Round(_slider.Value).ToString(); _value.Foreground = _muted ? t.MuteB : _slider.Slim ? t.SubB : t.InkB;
             ToolTip = _name + (_muted ? ", muted" : ""); AutomationProperties.SetName(_mute, (_muted ? "Unmute " : "Mute ") + _name);
         }
     }
@@ -201,15 +245,15 @@ namespace GlassDesktop
         internal Button MuteButton => _mute; internal Button DeafenButton => _deafen; internal string StateText => _state.Text;
         public CallRow()
         {
-            Height = 44; Margin = new Thickness(16, 0, 8, 0); _state = Ui.Text("", Theme.Current.SubB, 13);
+            Height = PanelTile.High; _state = Ui.Text("", Theme.Current.SubB, 12);
             _mute = Make(); _deafen = Make(); _mute.Click += (s, e) => { Apply(true, !_muted, _deafened); MuteChosen?.Invoke(_muted); }; _deafen.Click += (s, e) => { Apply(true, _muted, !_deafened); DeafenChosen?.Invoke(_deafened); };
-            Children.Add(PanelRow.Layout("call", Ui.Text("Discord", Theme.Current.InkB), _state, new StackPanel { Orientation = Orientation.Horizontal, Children = { _mute, _deafen } }));
+            var two = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { _mute, _deafen } }; DockPanel.SetDock(two, Dock.Right); var card = PanelTile.Card(new DockPanel { Children = { two, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { Ui.Text("Discord", Theme.Current.InkB, 13, FontWeights.SemiBold), _state } } } }); card.Padding = new Thickness(12, 0, 6, 0); Children.Add(card);
         }
-        static PanelButton Make() => new PanelButton(6, "") { Width = 36, Height = 36, HorizontalContentAlignment = HorizontalAlignment.Center };
+        static PanelButton Make() => new PanelButton(17, "") { Width = 34, Height = 34, HorizontalContentAlignment = HorizontalAlignment.Center };
         public void Apply(bool ready, bool muted, bool deafened)
         {
             var t = Theme.Current; _muted = muted; _deafened = deafened; _mute.IsEnabled = _deafen.IsEnabled = ready; _mute.Opacity = _deafen.Opacity = ready ? 1 : .45;
-            _state.Text = !ready ? "Open Discord once" : deafened ? "Deafened" : muted ? "Muted" : "";
+            _state.Text = !ready ? "Open Discord once" : deafened ? "Deafened" : muted ? "Muted" : ""; _state.Visibility = _state.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; ToolTip = ready ? null : _state.Text;
             _mute.Content = Ui.Icon(muted || deafened ? "micoff" : "mic", 18, muted || deafened ? t.AccentB : t.InkB); _deafen.Content = Ui.Icon(deafened ? "headoff" : "call", 18, deafened ? t.AccentB : t.InkB);
             _mute.ToolTip = muted ? "Unmute" : "Mute"; _deafen.ToolTip = deafened ? "Undeafen" : "Deafen"; AutomationProperties.SetName(_mute, (muted ? "Unmute" : "Mute") + " in Discord"); AutomationProperties.SetName(_deafen, (deafened ? "Undeafen" : "Deafen") + " in Discord");
         }

@@ -161,7 +161,7 @@ namespace GlassDesktop
         }
         void Frame(object s, EventArgs e)
         {
-            var t = Math.Min(1, _clock.Elapsed.TotalMilliseconds / 140); var k = Ui.Ease.Ease(t);
+            var t = Math.Min(1, _clock.Elapsed.TotalMilliseconds / Ui.Ms(_o1 == 0 ? Ui.Out : 140)); var k = Ui.Ease.Ease(t);
             _height = _h0 + (_h1 - _h0) * k; _opacity = _o0 + (_o1 - _o0) * k; Apply();
             if (t >= 1) Settle();
         }

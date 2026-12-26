@@ -55,7 +55,7 @@ static class SixTest
     static void Light(Native.RECT m, double sc)
     {
         var real = new LightService(); List<ScreenLight> got = null; real.Changed += l => got = l; real.Refresh(); Check("monitors answer", Till(() => got != null, 8000)); if (got != null) { Console.WriteLine("note: " + got.Count + " of " + Native.Monitors().Count + " monitors let us set the brightness"); }
-        var fake = new L(); QuickPanelWindow.MakeLights = () => fake; var p = new QuickPanelWindow(new V(), new R(), new M(), new MixService(), new RemoteService(), x => { }) { ShowActivated = false }; p.Toggle(m.Right - 60, m.Top + 40); Wait(900); var rows = p.LightsForTest.Children.OfType<DockPanel>().ToList(); Check("a slider for each monitor, nothing sent", rows.Count == 2 && fake.Calls.Count == 0); if (rows.Count == 2) { var s = rows[1].Children.OfType<VolumeSlider>().First(); Check("shows the level", s.Value == 35); s.Value = 50; Check("sets that monitor", fake.Calls.SequenceEqual(new[] { "1:50" })); Shot(rows[1], "brightness"); } p.Dismiss(); Wait(200);
+        var fake = new L(); QuickPanelWindow.MakeLights = () => fake; var p = new QuickPanelWindow(new V(), new R(), new M(), new MixService(), new RemoteService(), x => { }) { ShowActivated = false }; p.Toggle(m.Right - 60, m.Top + 40); Wait(900); var rows = p.LightsForTest.Children.OfType<Grid>().ToList(); Check("a slider for each monitor, nothing sent", rows.Count == 2 && fake.Calls.Count == 0); if (rows.Count == 2) { var s = rows[1].Children.OfType<VolumeSlider>().First(); Check("shows the level", s.Value == 35); s.Value = 50; Check("sets that monitor", fake.Calls.SequenceEqual(new[] { "1:50" })); Shot(rows[1], "brightness"); } p.Dismiss(); Wait(200);
     }
     static void Dock_(Native.RECT m)
     {

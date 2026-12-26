@@ -17,7 +17,7 @@ namespace GlassDesktop
         [StructLayout(LayoutKind.Sequential)] struct Init { public IntPtr Data; public int Pitch, Slice; }
         [StructLayout(LayoutKind.Sequential)] struct Box { public int L, T, Front, R, B, Back; }
         static Guid Dxgi = new Guid("54ec77fa-1377-44e6-8c32-88fd5f44c84c"), Tex = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"), Surf = new Guid("cafcb56c-6ac3-4889-bf47-9e23bbd260ec"), Multi = new Guid("9B7E4E00-342C-4106-A19F-4F2704F689F0"), Item = new Guid("79C3F95B-31F7-4EC2-A464-632EF5D30760");
-        IntPtr _dev, _ctx; public IDirect3DDevice Device { get; private set; }
+        IntPtr _dev, _ctx; public IntPtr Raw => _dev; public IDirect3DDevice Device { get; private set; }
         static void Ok(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
 
         public Gpu()
@@ -42,8 +42,9 @@ namespace GlassDesktop
             }
             finally { Marshal.FreeHGlobal(zero); }
         }
-        void Copy(IntPtr from, Texture to, int l, int t, int w, int h) { var b = new Box { L = l, T = t, Front = 0, R = l + w, B = t + h, Back = 1 }; ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, uint, uint, uint, IntPtr, uint, Box*, void>)(*(void***)_ctx)[46])(_ctx, to.P, 0, 0, 0, 0, from, 0, &b); }
-        public void Copy(Texture from, Texture to) => Copy(from.P, to, 0, 0, Math.Min(from.W, to.W), Math.Min(from.H, to.H));
+        void Copy(IntPtr from, Texture to, int l, int t, int w, int h) => Copy(from, to.P, 0, l, t, w, h);
+        public void Copy(Texture from, IntPtr to, uint slice) => Copy(from.P, to, slice, 0, 0, from.W, from.H);
+        void Copy(IntPtr from, IntPtr to, uint slice, int l, int t, int w, int h) { var b = new Box { L = l, T = t, Front = 0, R = l + w, B = t + h, Back = 1 }; ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, uint, uint, uint, IntPtr, uint, Box*, void>)(*(void***)_ctx)[46])(_ctx, to, slice, 0, 0, 0, from, 0, &b); }
         public void Copy(IDirect3DSurface from, Texture to, int l, int t, int w, int h) { var p = ((IAccess)from).GetInterface(ref Tex); try { Copy(p, to, l, t, w, h); } finally { Marshal.Release(p); } }
 
         public static GraphicsCaptureItem For(IntPtr window, IntPtr monitor)

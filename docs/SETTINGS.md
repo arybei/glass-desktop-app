@@ -50,7 +50,7 @@ The Glass Start menu, the shortcut for search, the instant file search, and Stea
 
 <img src="pictures/settings-tools.png" width="830" alt="The Tools page">
 
-Switches for the bar on every monitor, the volume display, the file explorer and its layout, the iPhone app with its screen and sound, the status in Discord, word when Claude is done, screen brightness, quick look, Alt+Tab, Win+D, trading mode, clipboard history, notes, messages as a pill, notifications and the window overview.
+Switches for the bar on every monitor, the volume display, the file explorer and its layout, the iPhone app with its screen and sound, the status in Discord, word when Claude is done, screen brightness, quick look, Alt+Tab, Win+D, trading mode, clipboard history, notes, messages as a pill, hiding repeated messages, clips, notifications and the window overview.
 
 ## Zones
 

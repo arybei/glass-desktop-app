@@ -66,7 +66,7 @@ namespace GlassDesktop
             if (!IsOpen) return;
             IsOpen = false; _root.IsHitTestVisible = false; Closing_();
             if (restoreFocus) FocusReturn.Now();
-            Animate(0, 90);
+            Animate(0, Ui.Out);
             OpenChanged?.Invoke(false);
         }
         protected override void OnDeactivated(EventArgs e) { base.OnDeactivated(e); if (!StayInFront.Active) LostFocusTo(); }     // while we move something in Spotify, ClickAway decides

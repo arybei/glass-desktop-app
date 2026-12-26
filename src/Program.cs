@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace GlassDesktop
 {
@@ -68,7 +69,7 @@ namespace GlassDesktop
             var wait2 = ThreadPool.RegisterWaitForSingleObject(show, (s, t) => app.Dispatcher.BeginInvoke(new Action(() => { if (_ready) OpenSettings(); })), null, -1, false);
             app.Startup += async (s, e) =>
             {
-                Liquid.Quiet = m => { if (GameMode.Active) return true; var at = Native.Monitors().IndexOf(m); return at >= 0 && at < 8 && WindowTracker.FullScreenOn(at); };
+                Liquid.Quiet = m => { if (GameMode.Active) return true; var at = Native.Monitors().IndexOf(m); return at >= 0 && at < 8 && WindowTracker.FullScreenOn(at) && !BarCall.On(at); };
                 Theme.Start(app.Dispatcher, Settings.Current.Theme);
                 // First in line: bars and docks ask GameMode when the same news reaches them.
                 WindowTracker.Changed += GameMode.Update; Settings.Changed += GameMode.Update;
@@ -79,7 +80,7 @@ namespace GlassDesktop
                 _search = new SearchWindow();
                 _search.SettingsRequested += OpenSettings; Commands.All = MyCommands; _start = new StartWindow();
                 _start.SearchRequested += text => _search.OpenWith(text);
-                _start.SettingsRequested += OpenSettings;
+                _start.SettingsRequested += OpenSettings; _start.OpenChanged += CallBars; BarCall.Changed += () => { foreach (var x in Bars) x.Refresh(); };
                 _panel.DiscordMutedChanged += on => { _callMuted = on; foreach (var x in Bars) x.SetCallMuted(on); };
                 _panel.OpenChanged += open => { foreach (var x in Bars) x.SetStatusOpen(open && x == _from); };
                 _tray.OpenChanged += open => { foreach (var x in Bars) x.SetTray(Taskbar.Hidden, open && x == _from); };
@@ -177,6 +178,7 @@ namespace GlassDesktop
         static void MakeNew()
         {
             _island = new Island(); _float = new FloatingLyrics(); _shelf = new ShelfWindow(); CoinItem.Chart = _chart = new CoinChart(); _card = new CoinCard(); _stacks = new LinkMenu(true); _sheet = new KeySheet(); _recent = new RecentCoins(); _recent.Chosen += _card.Show; _card.RecentRequested += OpenRecent; _limits = new LimitsPanel(); _walletPanel = new WalletPanel(); _walletPanel.Chosen += _card.Show; _walletPanel.SettingsRequested += () => OpenPage("Coins"); _sheet.ChangeRequested += () => OpenPage("Shortcuts"); Keys.PausedChanged += BindKeys; SongWatch.Island = _island; SongWatch.Open = () => { var i = Items.Count > 0 && Items.ContainsKey(_bar) ? Items[_bar].OfType<SongItem>().FirstOrDefault() : null; if (i == null) return; CloseAll(_songPanel); i.Anchor(_songPanel.Toggle); };
+            Clips.Caught += () => _island.Tell(Island.Mark(Clips.Icon), "Clip caught", null, null, 1600); Clips.Finished += f => { if (f != null && (GameMode.Active || WindowTracker.FullScreen)) System.Media.SystemSounds.Asterisk.Play(); _shots.ShowRecording(f); };
             _record.Started += () => _island.Tell(Island.Dot(), "Recording", null, null, 1800, true); MakeDaily(); TradingMode.Open = OpenWorkspace; TradingMode.Turned = on => _island.Tell(Island.Mark(SpaceIcon, 18), on ? "Trading mode on" : "Trading mode off", null, null, 1800);
         }
         static TodayWindow _today; static ScreenTimeWindow _time; static AlertWindow _alert; static PhoneWindow _phone;
@@ -190,10 +192,10 @@ namespace GlassDesktop
             ClaudeWatch.Tell = (icon, head, sub) => _island.Tell(Island.Mark(icon), head, sub, ClaudeWatch.Go, 5000, true);
             SearchWindow.Reminded = r => _island.Tell(Island.Mark(Alarm.Bell), r.Text, "Reminder " + ReminderText.When(r.Due, DateTime.Now)); _shots.TextRead += (head, sub) => _island.Tell(Island.Mark(ToolIcons.Text), head, sub, null, 3200, true);
         }
-        static void EndDaily() { MessagePill.End(); DiscordStatus.Stop(); ClaudeWatch.Stop(); Attention.Stop(); MailWatch.Stop(); NoticeWatch.Stop(); FilesLink.Stop(); PhoneLink.Stop(); BluetoothSound.Stop(); Batteries.Stop(); AppMenus.Forget(); TodayWindow.StopWatching(); ScreenTime.Stop(); CoinAlerts.Stop(); Reminders.Stop(); Alarm.Stop(); foreach (var w in new Window[] { _today, _time, _alert, _phone, _codes }) w?.Close(); }
+        static void EndDaily() { Clips.Stop(); MessagePill.End(); DiscordStatus.Stop(); ClaudeWatch.Stop(); Attention.Stop(); MailWatch.Stop(); NoticeWatch.Stop(); FilesLink.Stop(); PhoneLink.Stop(); BluetoothSound.Stop(); Batteries.Stop(); AppMenus.Forget(); TodayWindow.StopWatching(); ScreenTime.Stop(); CoinAlerts.Stop(); Reminders.Stop(); Alarm.Stop(); foreach (var w in new Window[] { _today, _time, _alert, _phone, _codes }) w?.Close(); }
         static void FollowNew()
         {
-            ScreenTime.Follow(); DiscordStatus.Follow(); ClaudeWatch.Follow(); Attention.Follow(); PhoneLink.Follow(); FilesLink.Follow(Settings.Current.Files); MailWatch.Follow(); NoticeWatch.Follow(); Batteries.Follow(); TodayWindow.Follow(_today.Open); var s = Settings.Current; BindKeys(); _float.Follow(); _card.Follow(); SongWatch.Follow(); if (!s.DropShelf && _shelf.IsOpen) _shelf.Dismiss();
+            Clips.Follow(); ScreenTime.Follow(); DiscordStatus.Follow(); ClaudeWatch.Follow(); Attention.Follow(); PhoneLink.Follow(); FilesLink.Follow(Settings.Current.Files); MailWatch.Follow(); NoticeWatch.Follow(); Batteries.Follow(); TodayWindow.Follow(_today.Open); var s = Settings.Current; BindKeys(); _float.Follow(); _card.Follow(); SongWatch.Follow(); if (!s.DropShelf && _shelf.IsOpen) _shelf.Dismiss();
             var want = (s.DockDownloads || s.Island) && !GameMode.Active; if (want == (_loads != null)) return; if (!want) { _loads.Dispose(); _loads = null; Ring(false); return; }
             _loads = new Downloads(); _loads.Busy += on => _app.Dispatcher.BeginInvoke(new Action(() => Ring(on))); _loads.Finished += file => _app.Dispatcher.BeginInvoke(new Action(() => _island.Tell(Island.Mark("M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"), "Download finished", System.IO.Path.GetFileName(file), () => FilesApp.Reveal(file))));
         }
@@ -234,7 +236,7 @@ namespace GlassDesktop
         {
             switch (id)
             {
-                case "clipboard": return () => { CloseAll(_clipWindow); _clipWindow.Toggle(); }; case "notes": return OpenNotes; case "text": return _shots.ReadText; case "today": return OpenToday; case "overview": return ToggleOverview; case "trading": return TradingMode.Toggle; case "keys": return OpenSheet; case "recent": return OpenRecent;
+                case "clip": return Clips.Save; case "clipboard": return () => { CloseAll(_clipWindow); _clipWindow.Toggle(); }; case "notes": return OpenNotes; case "text": return _shots.ReadText; case "today": return OpenToday; case "overview": return ToggleOverview; case "trading": return TradingMode.Toggle; case "keys": return OpenSheet; case "recent": return OpenRecent;
                 case "stack": return () => OpenStacks(WindowTracker.Windows.Count > 0 ? WindowTracker.Windows[0].Handle : IntPtr.Zero); default: return () => { Settings.Current.FloatLyrics = !Settings.Current.FloatLyrics; Settings.Apply(); };
             }
         }
@@ -245,12 +247,12 @@ namespace GlassDesktop
         static void BindKeys()
         {
             var changed = Keys.All.Where(k => { string was; Combos.TryGetValue(k.Id, out was); return was != Keys.Active(k); }).ToList();
-            foreach (var k in changed) { Hotkey h; if (Held.TryGetValue(k.Id, out h)) h?.Dispose(); Held.Remove(k.Id); Combos[k.Id] = Keys.Active(k); } foreach (var k in changed) { Hotkey h = null; Bind(ref h, Combos[k.Id], KeyAction(k.Id)); if (h != null) Held[k.Id] = h; }
+            foreach (var k in changed) { Hotkey h; if (Held.TryGetValue(k.Id, out h)) h?.Dispose(); Held.Remove(k.Id); Combos[k.Id] = Keys.Active(k); } foreach (var k in changed) { Hotkey h = null; Bind(ref h, Combos[k.Id], KeyAction(k.Id), k.Always); if (h != null) Held[k.Id] = h; }
         }
-        static void Bind(ref Hotkey key, string combo, Action run)
+        static void Bind(ref Hotkey key, string combo, Action run, bool always = false)
         {
             if (string.IsNullOrWhiteSpace(combo)) return;
-            key = Hotkey.TryRegister(combo, () => { if (!WindowTracker.FullScreen) run(); }); if (key == null) Log.Write("shortcut taken: " + combo);
+            key = Hotkey.TryRegister(combo, () => { if (always || !WindowTracker.FullScreen) run(); }); if (key == null) Log.Write("shortcut taken: " + combo);
         }
         static void VolumeKey(int step)
         {
@@ -276,7 +278,7 @@ namespace GlassDesktop
         static void PeekBars(Native.POINT p)
         {
             if (!Settings.Current.TopBarHides) return;
-            var busy = _panel.IsOpen || _tray.IsOpen || _songPanel.IsOpen || _weatherPanel.IsOpen || _calendar.IsOpen || _search.IsOpen || _shotMenu.IsOpen;
+            var busy = PanelOpen;
             foreach (var b in Bars)
             {
                 var a = b.Area; if (a.Width == 0) continue; int n; Waiting.TryGetValue(b, out n); var over = p.X >= a.Left && p.X < a.Right && p.Y >= a.Top && p.Y < (b.Peeking ? a.Bottom + 6 : a.Top + 2);
@@ -284,6 +286,21 @@ namespace GlassDesktop
                 Waiting[b] = ++n; if (n >= (b.Peeking ? 5 : 2)) { Waiting[b] = 0; b.Peek(!b.Peeking); }
             }
         }
+        static DispatcherTimer _called;
+        /// They come with Start and leave when neither Start nor anything opened from them is in use and the pointer has gone.
+        static void CallBars(bool open)
+        {
+            if (_called == null) { _called = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) }; _called.Tick += (s, e) => EndCall(); }
+            if (open) { _called.Stop(); if (Settings.Current.StartShowsBars && !GameMode.Active) BarCall.Set(Native.Monitors().IndexOf(_start.Screen)); return; }
+            if (BarCall.Any) { _called.Start(); _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(EndCall)); }      // a click on the bar closes Start first and then opens a panel
+        }
+        static void EndCall()
+        {
+            if (!BarCall.Any) { _called.Stop(); return; } if (_start.IsOpen) return; Native.POINT p; Native.GetCursorPos(out p);
+            if (!GameMode.Active && (PanelOpen || _previews.IsOpen || _folderPopup.IsOpen || _group.IsOpen || _arrange.IsOpen || Docks.Any(d => d.InUse) || Bars.Any(b => b.Menu_ != null || p.X >= b.Area.Left && p.X < b.Area.Right && p.Y >= b.Area.Top && p.Y < b.Area.Bottom + 6 && BarCall.On(Native.Monitors().IndexOf(b.Screen))))) return;
+            _called.Stop(); BarCall.Set(-1);
+        }
+        static bool PanelOpen => _panel.IsOpen || _tray.IsOpen || _songPanel.IsOpen || _weatherPanel.IsOpen || _calendar.IsOpen || _walletPanel.IsOpen || _limits.IsOpen || _search.IsOpen || _shotMenu.IsOpen;
         static void OpenWorkspace(Workspace w) { CloseAll(); Workspaces.Open(w); }
         /// What the search can do besides opening things.
         static System.Collections.Generic.IEnumerable<Command> MyCommands()
@@ -308,6 +325,7 @@ namespace GlassDesktop
             yield return new Command { Id = "stack", Name = "Stack windows", Info = "Tabs in one place", Icon = ToolIcons.Window, Words = new[] { "tabs", "group" }, Run = () => OpenStacks(WindowTracker.Windows.Count > 0 ? WindowTracker.Windows[0].Handle : IntPtr.Zero) };
             yield return new Command { Id = "link", Name = "Link windows", Info = "Open them together", Icon = ToolIcons.Window, Words = new[] { "together", "snap", "group" }, Run = () => OpenLinks(WindowTracker.Windows.Count > 0 ? WindowTracker.Windows[0].Handle : IntPtr.Zero) };
             foreach (var page in SettingsWindow.PageNames) { var to = page; yield return new Command { Id = "settings:" + page, Name = page + " settings", Info = "Settings", Icon = "M4 8h9M17 8h3M4 16h3M11 16h9M13 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM7 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", Words = new[] { "settings" }, Run = () => OpenPage(to) }; }
+            if (Clips.On) yield return new Command { Id = "clip", Name = "Save a clip", Info = Shortcut.Show(Settings.Current.ClipHotkey), Icon = Clips.Icon, Words = new[] { "record", "replay", "medal", "recording" }, Run = Clips.Save };
             if (_record.IsOn) yield return new Command { Id = "stop", Name = "Stop recording", Info = "Screen recording", Icon = "M7 7h10v10H7z", Words = new[] { "record" }, Run = _record.Stop };
             else foreach (var k in new[] { ShotKind.Area, ShotKind.Window, ShotKind.Screen }) { var kind = k; yield return new Command { Id = "record" + k, Name = k == ShotKind.Area ? "Record an area" : k == ShotKind.Window ? "Record a window" : "Record the screen", Info = "Screen recording", Icon = ToolIcons.Window, Words = new[] { "recording" }, Run = () => _shots.Choose(kind, r => _record.Start(kind, r)) }; }
             foreach (var w in Workspaces.All) { var one = w; yield return new Command { Id = "space:" + w.Name, Name = w.Name, Info = "Workspace", Icon = SpaceIcon, Words = new[] { "workspace" }, Run = () => OpenWorkspace(one) }; }

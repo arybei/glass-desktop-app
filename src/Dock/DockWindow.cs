@@ -79,7 +79,7 @@ namespace GlassDesktop
             HwndSource.FromHwnd(Hwnd).AddHook(Hook);
             Remeasure();
             try { _binWatch = RecycleBin.Watch(Hwnd, WM_BIN); } catch (Exception x) { Log.Write("dock: no recycle bin notifications: " + x.Message); }
-            Theme.Changed += Recolour; SystemEvents.DisplaySettingsChanged += DisplayChanged; Settings.Changed += Update; _size = _host.Size; _host.Listen(Refresh);
+            Theme.Changed += Recolour; AppIcons.Changed += IconChanged; SystemEvents.DisplaySettingsChanged += DisplayChanged; Settings.Changed += Update; _size = _host.Size; _host.Listen(Refresh);
             Begin();
         }
         async void Begin()
@@ -105,7 +105,7 @@ namespace GlassDesktop
         protected override void OnClosed(EventArgs e)
         {
             _closed = true; _watch.Stop(); _dwell.Stop(); _linger.Stop(); _guard.Stop(); _peek.Stop(); _menu?.Dismiss(false);
-            Theme.Changed -= Recolour; SystemEvents.DisplaySettingsChanged -= DisplayChanged; Settings.Changed -= Update; _host.Unlisten(Refresh);
+            Theme.Changed -= Recolour; AppIcons.Changed -= IconChanged; SystemEvents.DisplaySettingsChanged -= DisplayChanged; Settings.Changed -= Update; _host.Unlisten(Refresh);
             _host.SetZone(new Native.RECT()); RecycleBin.Unwatch(_binWatch);
             if (_hooked) { CompositionTarget.Rendering -= Frame; _hooked = false; }
             base.OnClosed(e);
@@ -328,6 +328,8 @@ namespace GlassDesktop
                 { var from = i.Shift.Value + x - i.RestX - i.RestW / 2; i.Shift.Set(from); i.Shift.To(0, 180); }
         }
 
+        /// An app got another picture; a group shows those of its apps.
+        void IconChanged(string id) { foreach (var i in _items.ToArray()) if (i.Kind == DockKind.Group || i.Kind == DockKind.App && Same(i.LaunchId, id)) LoadIcon(i); }
         async void LoadIcon(DockItem i)
         {
             int px = _px; var id = i.LaunchId; double fit = .94; bool tile = false; ImageSource icon = null;
@@ -562,6 +564,7 @@ namespace GlassDesktop
             m.Add(new MenuEntry { Text = i.Windows.Count > 0 ? "New window" : "Open", Leaves = true, Run = () => Click(i, true) });
             if (i.Pinned) m.Add(new MenuEntry { Text = "Remove from dock", Run = () => SetPinned(i, false) });
             else m.Add(new MenuEntry { Text = "Keep in dock", Run = () => SetPinned(i, true) });
+            m.Add(new MenuEntry { Text = "Change icon", Leaves = true, Run = () => Dispatcher.BeginInvoke(new Action(() => AppIcons.Ask(i.LaunchId, i.Title))) }); if (AppIcons.Has(i.LaunchId)) m.Add(new MenuEntry { Text = "Use its own icon", Run = () => AppIcons.Reset(i.LaunchId) });
             if (i.Windows.Count > 0)
             {
                 var all = i.Windows.Select(w => w.Handle).ToList(); m.Add(line);
@@ -574,12 +577,14 @@ namespace GlassDesktop
             More(m); return m;
         }
         void More(List<MenuEntry> m) { if (SettingsRequested != null) { m.Add(new MenuEntry()); m.Add(new MenuEntry { Text = "Dock settings", Leaves = true, Run = SettingsRequested }); } if (AddFolderRequested != null) m.Add(new MenuEntry { Text = "Add a folder", Leaves = true, Run = AddFolderRequested }); if (TaskManagerRequested != null) m.Add(new MenuEntry { Text = "Task Manager", Leaves = true, Run = TaskManagerRequested }); }
+        /// The pointer is on it or something of it is open.
+        internal bool InUse => _over || _menu != null || _drag != null;
         internal DockMenu ShowMenu(DockItem i, bool activate)
         {
             HidePreview(true); _menu?.Dismiss(false); _tipShown.To(0, 0); Wake();
             var m = Native.MonitorAt(_host.Monitor, out var s);
             var menu = new DockMenu(MenuFor(i), m.Left + (i.X + i.W / 2) * s, m.Bottom - (_h - BarTop + 20) * s, activate); _menu = menu;
-            menu.Closed += (a, b) => { if (_menu == menu) _menu = null; if (_reveal) { _linger.Stop(); _linger.Start(); } };
+            menu.Ended += () => { if (_menu == menu) _menu = null; if (_reveal) { _linger.Stop(); _linger.Start(); } };
             menu.Show(); return menu;
         }
         internal Action<string, double, double> GroupRequested; internal Action<IntPtr> LinkRequested, StackRequested;

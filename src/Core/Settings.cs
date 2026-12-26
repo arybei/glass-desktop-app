@@ -33,6 +33,8 @@ namespace GlassDesktop
         public bool TopBarShowsTitle { get; set; } = true;
         public bool ClockSeconds { get; set; }
         public bool WindowsKeyOpensStart { get; set; } = true;
+        /// Bar and dock come along when Start opens over a full-screen window.
+        public bool StartShowsBars { get; set; } = true;
         public bool DockPreviews { get; set; } = true;
         public bool DockBadges { get; set; } = true;
         /// Folders (full paths) shown in the dock before the bin. Null = first run: Downloads.
@@ -179,9 +181,21 @@ namespace GlassDesktop
         public bool NotificationPanel { get; set; } = true;
         /// Messages as a pill of glass. Off at first: Windows shows its own as well unless do not disturb is on.
         public bool MessagePill { get; set; }
+        /// The same message from a second app, such as the phone, is not shown again.
+        public bool HideRepeats { get; set; } = true;
         public bool QuickNotes { get; set; } = true;
         public string NotesHotkey { get; set; } = "Ctrl+Alt+N";
         public bool RecordSound { get; set; } = true;
+        /// The last moments of a screen are kept in memory, to be saved with the shortcut. Uses the graphics card all the time, so it starts off.
+        public bool Clips { get; set; }
+        public int ClipSeconds { get; set; } = 30;
+        public int ClipFps { get; set; } = 60;
+        /// "0" is the main screen, "1" the next one, "all": each of them.
+        public string ClipScreen { get; set; } = "0";
+        public bool ClipMic { get; set; }
+        public string ClipHotkey { get; set; } = "Alt+F8";
+        /// Pictures in place of the icons of apps: id in small letters, file in the folder "icons".
+        public Dictionary<string, string> AppIcons { get; set; }
         public bool OwnShowDesktop { get; set; } = true;
         public bool GlassAltTab { get; set; } = true;
         public List<Workspace> Workspaces { get; set; }
@@ -246,7 +260,7 @@ namespace GlassDesktop
         static Settings Whole(Settings s)
         {
             var d = new Settings(); s.Theme = s.Theme ?? d.Theme; s.SearchHotkey = s.SearchHotkey ?? d.SearchHotkey; s.SearchHotkeyFallback = s.SearchHotkeyFallback ?? d.SearchHotkeyFallback; s.Accent = s.Accent ?? d.Accent; s.WeatherPlace = s.WeatherPlace ?? "";
-            s.AnimationSpeed = s.AnimationSpeed ?? d.AnimationSpeed; s.DockClick = s.DockClick ?? d.DockClick; if (s.FilesLayout != "sidebar") s.FilesLayout = d.FilesLayout;
+            s.AnimationSpeed = s.AnimationSpeed ?? d.AnimationSpeed; s.ClipScreen = s.ClipScreen ?? d.ClipScreen; s.DockClick = s.DockClick ?? d.DockClick; if (s.FilesLayout != "sidebar") s.FilesLayout = d.FilesLayout;
             if (!string.IsNullOrEmpty(s.WalletAddress)) { if (s.Wallets == null || s.Wallets.Count == 0) s.Wallets = new List<WalletSpot> { new WalletSpot { Name = "Wallet 1", Address = s.WalletAddress } }; s.WalletAddress = ""; }
             foreach (var c in s.Coins ?? new List<Coin>()) if (c != null && c.Id == "pump-fun" && string.IsNullOrEmpty(c.Chain)) { c.Chain = "solana"; c.Id = "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"; }
             return s;

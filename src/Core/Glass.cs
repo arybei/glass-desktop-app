@@ -220,6 +220,8 @@ namespace GlassDesktop
             // Coming from a screen with another scale, WPF resizes the window once more by itself: what would lie outside is not drawn and takes no clicks.
             Native.RECT r; if (Native.GetWindowRect(Hwnd, out r) && (r.Width != W || r.Height != H || r.Left != X || r.Top != Y)) Native.SetWindowPos(Hwnd, IntPtr.Zero, X, Y, W, H, f);
         }
+        /// For a window that is fading away: a click goes to whatever lies under it.
+        protected void LetClicksThrough() { IsHitTestVisible = false; if (Hwnd != IntPtr.Zero) Native.SetWindowLong(Hwnd, Native.GWL_EXSTYLE, Native.GetWindowLong(Hwnd, Native.GWL_EXSTYLE) | 0x20); }
         internal IntPtr Screen => Native.MonitorFromWindow(Hwnd, 2);
         /// False puts it behind everything else, for a full-screen app.
         internal void KeepInFront(bool on)

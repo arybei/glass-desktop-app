@@ -98,7 +98,7 @@ namespace GlassDesktop
         {
             if (!IsOpen || Held) return;
             IsOpen = false; ClosedAt = Environment.TickCount; if (giveBack && _keys && !Quiet) FocusReturn.Now();
-            _fade.To(0, atOnce ? 0 : 120, () => { if (_closed) return; Hide(); OnHidden(); });
+            _fade.To(0, atOnce ? 0 : Ui.Out, () => { if (_closed) return; Hide(); OnHidden(); });
         }
         /// While true nothing closes the window (a drag out of it is under way).
         protected bool Held;

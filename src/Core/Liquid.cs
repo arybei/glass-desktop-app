@@ -133,7 +133,7 @@ namespace GlassDesktop
         // ---- one glass surface
 
         /// A window behind the glass, as it was last seen.
-        internal struct Seen { public IntPtr H; public Native.RECT At; public bool Solid, Desk; /* 1 dark, 2 light: what to put under it */ public byte Fill; }
+        internal struct Seen { public IntPtr H; public Native.RECT At; public bool Solid, Desk; /* 1 dark, 2 light: what to put under it */ public byte Fill; /* where a live wallpaper repeats the main screen */ public Native.RECT[] Copies; }
         sealed class View { public IntPtr Thumb; public ContainerVisual Pic; /* ours, holding the view of Windows */ public int W, H, SW, SH; public bool Used; public SpriteVisual Under; public byte Fill; }
 
         internal sealed class Pane
@@ -252,9 +252,9 @@ namespace GlassDesktop
                 foreach (var v in _shown.Values) v.Used = false;
                 foreach (var o in list)
                 {
-                    View v; Extent s; int w = o.At.Width, h = o.At.Height, dx = 0, dy = 0; var known = _shown.TryGetValue(o.H, out v); IntPtr probe = known ? v.Thumb : IntPtr.Zero;
+                    View v; Extent s; int w = o.At.Width, h = o.At.Height, dx = 0, dy = 0; var grow = 1f; var known = _shown.TryGetValue(o.H, out v); IntPtr probe = known ? v.Thumb : IntPtr.Zero;
                     if (!known && DwmRegisterThumbnail(_window, o.H, out probe) != 0) continue; var sized = DwmQueryThumbnailSourceSize(probe, out s) == 0 && s.W > 0 && s.H > 0; if (!known) DwmUnregisterThumbnail(probe); if (!sized) { if (known) v.Used = true; continue; }
-                    if (o.Desk) { w = s.W; h = s.H; if (w != o.At.Width) { dx = -o.At.Left; dy = -o.At.Top; } }       // a live wallpaper covers the main screen only, which starts at 0,0
+                    if (o.Desk) { w = s.W; h = s.H; if (w != o.At.Width) { dx = -o.At.Left; dy = -o.At.Top; foreach (var c in o.Copies ?? new Native.RECT[0]) if (Within(c, _x + _w / 2, _y + _h / 2) && !Within(new Native.RECT { Right = w, Bottom = h }, _x + _w / 2, _y + _h / 2)) { grow = Math.Max(c.Width / (float)w, c.Height / (float)h); dx += c.Left + (int)((c.Width - w * grow) / 2); dy += c.Top + (int)((c.Height - h * grow) / 2); break; } } }       // a live wallpaper covers the main screen only, which starts at 0,0
                     else if (Math.Abs(s.W - w) <= 4 && Math.Abs(s.H - h) <= 4) { dx = (w - s.W) / 2; w = s.W; h = s.H; }       // Windows leaves out the frame line
                     if (!known || v.W != w || v.H != h || v.SW != s.W || v.SH != s.H)
                     {
@@ -266,7 +266,7 @@ namespace GlassDesktop
                     // Many windows leave their background to Windows (Mica). The live view has a hole there, through which one would see what is behind that window.
                     if (o.Fill != 0 && v.Under == null) v.Under = _comp.CreateSpriteVisual(); if (v.Under != null && v.Under.Parent == null) v.Pic.Children.InsertAtBottom(v.Under);
                     if (v.Under != null) { v.Under.Size = new Vector2(w, h); if (v.Fill != o.Fill) { v.Fill = o.Fill; var g = (byte)(o.Fill == 1 ? 32 : 243); v.Under.IsVisible = o.Fill != 0; v.Under.Brush = _comp.CreateColorBrush(Windows.UI.Color.FromArgb(255, g, g, g)); } }
-                    v.Used = true; v.Pic.Offset = new Vector3(o.At.Left + dx, o.At.Top + dy, 0);
+                    v.Used = true; v.Pic.Scale = new Vector3(grow, grow, 1); v.Pic.Offset = new Vector3(o.At.Left + dx, o.At.Top + dy, 0);
                 }
                 foreach (var gone in _shown.Where(k => !k.Value.Used).ToList()) { _views.Children.Remove(gone.Value.Pic); DwmUnregisterThumbnail(gone.Value.Thumb); _shown.Remove(gone.Key); }
                 var order = list.Select(o => o.H).Where(_shown.ContainsKey).ToArray(); if (!order.SequenceEqual(_order)) { _order = order; Stack(); Again(); }
@@ -304,6 +304,14 @@ namespace GlassDesktop
             catch (Exception x) { _ui.BeginInvoke(new Action(() => Fail("watching", x))); }
         }
         static bool Same(Seen[] a, Seen[] b) { if (a.Length != b.Length) return false; for (var i = 0; i < a.Length; i++) if (a[i].H != b[i].H || a[i].Fill != b[i].Fill || a[i].Solid != b[i].Solid || a[i].At.Left != b[i].At.Left || a[i].At.Top != b[i].At.Top || a[i].At.Right != b[i].At.Right || a[i].At.Bottom != b[i].At.Bottom) return false; return true; }
+        static bool Within(Native.RECT r, int x, int y) => x >= r.Left && x < r.Right && y >= r.Top && y < r.Bottom;
+        /// Wallpaper Engine can repeat the picture of the main screen on the others. Windows has no live view of those, but the main one, scaled, is the same picture.
+        static Native.RECT[] Copies(IntPtr desk)
+        {
+            var l = new List<Native.RECT>(); foreach (var on in new[] { desk, FindWindowEx(desk, IntPtr.Zero, "WorkerW", null) })
+                for (var h = IntPtr.Zero; on != IntPtr.Zero && l.Count < 16 && (h = FindWindowEx(on, h, "WPECloneView", null)) != IntPtr.Zero;) { Native.RECT r; if (IsWindowVisible(h) && Native.GetWindowRect(h, out r) && r.Width > 1 && r.Height > 1) l.Add(r); }
+            return l.ToArray();
+        }
         /// Every visible window from front to back.
         static Seen[] Survey()
         {
@@ -316,7 +324,7 @@ namespace GlassDesktop
                 uint hidden; if (GetWindowDisplayAffinity(h, out hidden) && hidden != 0) return true;
                 var ex = Native.GetWindowLong(h, Native.GWL_EXSTYLE); GetClassName(h, name, 32); var c = name.ToString(); byte fill = 0; int v;
                 if ((ex & 0x80020) == 0 && ((Native.GetWindowLong(h, -16) & 0x40000) != 0 || DwmGetInt(h, 38, out v, 4) == 0 && v > 1)) fill = (byte)(DwmGetInt(h, 20, out v, 4) == 0 && v != 0 ? 1 : 2);
-                l.Add(new Seen { H = h, At = r, Solid = (ex & 0x280000) == 0, Desk = c == "Progman" || c == "WorkerW", Fill = fill }); return true;
+                l.Add(new Seen { H = h, At = r, Solid = (ex & 0x280000) == 0, Desk = c == "Progman" || c == "WorkerW", Fill = fill, Copies = c == "Progman" || c == "WorkerW" ? Copies(h) : null }); return true;
             }, IntPtr.Zero); return l.ToArray();
         }
 
@@ -328,7 +336,7 @@ namespace GlassDesktop
         [DllImport("dwmapi", EntryPoint = "DwmGetWindowAttribute")] static extern int DwmGetInt(IntPtr h, int a, out int v, int n); [DllImport("dwmapi", EntryPoint = "DwmGetWindowAttribute")] static extern int DwmGetRect(IntPtr h, int a, out Native.RECT v, int n);
         [DllImport("combase")] static extern int RoGetActivationFactory(IntPtr name, ref Guid iid, out IntPtr f); [DllImport("combase", CharSet = CharSet.Unicode)] static extern int WindowsCreateString(string s, int n, out IntPtr h); [DllImport("combase")] static extern int WindowsDeleteString(IntPtr h);
         delegate bool Each(IntPtr h, IntPtr p); [DllImport("user32")] static extern bool EnumWindows(Each e, IntPtr p); [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32")] static extern bool IsIconic(IntPtr h);
-        [DllImport("user32")] static extern bool GetWindowDisplayAffinity(IntPtr h, out uint a); [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+        [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string c, string t); [DllImport("user32")] static extern bool GetWindowDisplayAffinity(IntPtr h, out uint a); [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
         delegate void Event(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time); [DllImport("user32")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, Event p, uint pid, uint tid, uint flags);
         [StructLayout(LayoutKind.Sequential)] struct Msg { public IntPtr H; public uint Id; public IntPtr W, L; public uint Time; public int X, Y; public uint Extra; }
         [DllImport("user32")] static extern uint MsgWaitForMultipleObjectsEx(uint n, IntPtr[] h, uint ms, uint mask, uint flags); [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool PeekMessage(out Msg m, IntPtr h, uint a, uint b, uint remove); [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr DispatchMessage(ref Msg m);

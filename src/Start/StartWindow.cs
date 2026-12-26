@@ -36,6 +36,7 @@ namespace GlassDesktop
         /// keyboard inside the handler, and everything typed after it goes to the search window.
         public event Action<string> SearchRequested;
         public event Action SettingsRequested;
+        public event Action<bool> OpenChanged;
 
         public StartWindow() : this(new StartHost()) { }
         internal StartWindow(StartHost host) : base(activates: true)
@@ -47,7 +48,7 @@ namespace GlassDesktop
             _later.Tick += (s, e) => { _later.Stop(); if (_stale && !_open) Rebuild(); };
             Deactivated += (s, e) => { if (_open) Close_(false); }; ClickAway.Watch(this, () => { if (_open) Close_(false); });
             PreviewKeyDown += OnKey; PreviewTextInput += OnText;
-            _host.Listen(AppsChanged); Theme.Changed += ThemeChanged; Settings.Changed += SettingsChanged; SystemEvents.DisplaySettingsChanged += DisplayChanged;
+            _host.Listen(AppsChanged); Theme.Changed += ThemeChanged; AppIcons.Changed += IconChanged; Settings.Changed += SettingsChanged; SystemEvents.DisplaySettingsChanged += DisplayChanged;
             new WindowInteropHelper(this).EnsureHandle();
             AppsChanged();
             Task.Run(() => { var n = _host.UserName(); Dispatcher.BeginInvoke(new Action(() => { _userName = n; _user.Text = n; Face(); })); });
@@ -59,7 +60,7 @@ namespace GlassDesktop
         protected override void OnClosed(EventArgs e)
         {
             _closed = true; _open = false; _hide.Stop(); _later.Stop(); BeginAnimation(ShownProperty, null);
-            _host.Unlisten(AppsChanged); Theme.Changed -= ThemeChanged; Settings.Changed -= SettingsChanged; SystemEvents.DisplaySettingsChanged -= DisplayChanged;
+            _host.Unlisten(AppsChanged); Theme.Changed -= ThemeChanged; AppIcons.Changed -= IconChanged; Settings.Changed -= SettingsChanged; SystemEvents.DisplaySettingsChanged -= DisplayChanged;
             base.OnClosed(e);
         }
 
@@ -78,7 +79,7 @@ namespace GlassDesktop
             ShowPage(false, false); _pinScroll.ScrollToTop(); _list.Scroll.ScrollToTop(); _row = 0;
             Position(); ShowActivated = activate; _surface.IsHitTestVisible = true;
             if (!IsVisible) { Show(); Position(); }
-            Animate(1, 150);
+            Animate(1, 150); OpenChanged?.Invoke(true);
             if (activate) { if (!FocusReturn.Take(Hwnd)) Log.Write("start could not take the keyboard"); Activate(); }
             Focus_(_search);
             if (!_used) { _used = true; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(FetchIcons)); }
@@ -89,7 +90,7 @@ namespace GlassDesktop
             EndDrag(false); _menu.Close(false);
             _open = false; _surface.IsHitTestVisible = false;
             if (giveBack) FocusReturn.Now();
-            Animate(0, 90);
+            Animate(0, Ui.Out); OpenChanged?.Invoke(false);
         }
         /// Shows both pages once, fully transparent and without focus, so the first real opening is quick.
         void Warm()
@@ -244,6 +245,7 @@ namespace GlassDesktop
 
         readonly Dictionary<string, ImageSource> _icons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, List<Action<ImageSource>>> _waiting = new Dictionary<string, List<Action<ImageSource>>>(StringComparer.OrdinalIgnoreCase);
+        void IconChanged(string id) { foreach (var k in _icons.Keys.Where(k => k.EndsWith("|" + id, StringComparison.OrdinalIgnoreCase)).ToList()) _icons.Remove(k); }
         int Px(double dip) => (int)Math.Round(dip * _scale);
         void LoadIcon(string id, double dip, Action<ImageSource> ready)
         {

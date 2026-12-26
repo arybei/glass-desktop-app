@@ -19,9 +19,9 @@ namespace GlassDesktop
         public virtual WinInfo Foreground => WindowTracker.Foreground;
         /// Number of the monitor, see Native.Monitors.
         public int Monitor;
-        public virtual bool FullScreen => WindowTracker.FullScreenOn(Monitor) || GameMode.Active;
+        public virtual bool FullScreen => !BarCall.On(Monitor) && (WindowTracker.FullScreenOn(Monitor) || GameMode.Active);
         /// A window is where the dock rests.
-        public virtual bool Covered => Settings.Current.DockHidesForWindows && WindowTracker.CoveredOn(Monitor);
+        public virtual bool Covered => !BarCall.On(Monitor) && Settings.Current.DockHidesForWindows && WindowTracker.CoveredOn(Monitor);
         public virtual void SetZone(Native.RECT r) => WindowTracker.SetDockZone(r, Monitor);
         /// Without the Windows taskbar the dock carries the Start button and owns the whole bottom edge.
         public virtual bool ReplacesTaskbar => Taskbar.Hidden;
@@ -40,10 +40,10 @@ namespace GlassDesktop
         public virtual void Close(IntPtr h) => WindowTracker.Close(h);
         public virtual void Launch(string id) { if (FilesApp.On && id == FilesApp.Explorer && Windows.All(w => w.AppId != id)) FilesApp.Open(null); else if (IsPath(id)) AppCatalog.Open(id); else AppCatalog.Launch(id); }
         public virtual void OpenBin() => AppCatalog.Open(BinPath);
-        public virtual void Listen(Action changed) { WindowTracker.Changed += changed; AppCatalog.Changed += changed; Attention.Changed += changed; }
-        public virtual void Unlisten(Action changed) { WindowTracker.Changed -= changed; AppCatalog.Changed -= changed; Attention.Changed -= changed; }
+        public virtual void Listen(Action changed) { WindowTracker.Changed += changed; BarCall.Changed += changed; AppCatalog.Changed += changed; Attention.Changed += changed; }
+        public virtual void Unlisten(Action changed) { WindowTracker.Changed -= changed; BarCall.Changed -= changed; AppCatalog.Changed -= changed; Attention.Changed -= changed; }
         /// Any thread.
-        public virtual ImageSource Icon(string id, int px) => IsPath(id) ? AppCatalog.GetFileIcon(id, px) : AppCatalog.GetIcon(id, px);
+        public virtual ImageSource Icon(string id, int px) => AppIcons.Of(id, px) ?? (IsPath(id) ? AppCatalog.GetFileIcon(id, px) : AppCatalog.GetIcon(id, px));
 
         public virtual DockGroup Group(string pin) => DockGroups.Find(Settings.Current.DockGroups, pin);
         /// Copies go in, and only what was changed on purpose is saved.

@@ -157,7 +157,7 @@ namespace GlassDesktop
         /// place: gets the size of the card and says where its top left corner should be.
         public void Open(string name, IEnumerable<StartChoice> choices, Func<Size, Point> place, IInputElement back)
         {
-            Close(false); _back = back; _rows = new StackPanel();
+            Close(false); Background = Brushes.Transparent; _back = back; _rows = new StackPanel();
             foreach (var c in choices) _rows.Children.Add(c.Text == null ? new Border { Height = 1, Margin = new Thickness(8, 6, 8, 6), Background = Theme.Current.LineB } : (UIElement)Row(c));
             KeyboardNavigation.SetTabNavigation(_rows, KeyboardNavigationMode.Cycle); AutomationProperties.SetName(this, name);
             _card = new Border { CornerRadius = new CornerRadius(12), Background = Theme.B(Theme.Current.Solid), BorderBrush = Theme.Current.EdgeB, BorderThickness = new Thickness(1), Padding = new Thickness(6), MinWidth = 188, Child = _rows };
@@ -172,7 +172,7 @@ namespace GlassDesktop
         Button Row(StartChoice c)
         {
             var b = new PanelButton(6, c.Text) { Height = 32, Padding = new Thickness(10, 0, 10, 0), HorizontalContentAlignment = HorizontalAlignment.Left, Content = Ui.Text(c.Text, Theme.Current.InkB) };
-            b.Click += (s, e) => Choose(b, c);
+            b.Click += (s, e) => { if (Buttons.Contains(b)) Choose(b, c); };
             return b;
         }
         void Choose(Button b, StartChoice c)
@@ -196,7 +196,9 @@ namespace GlassDesktop
         public void Close(bool focusBack)
         {
             if (_card == null) return;
-            Children.Clear(); _card = null; _rows = null; _armed = null; Visibility = Visibility.Collapsed;
+            var old = _card; _card = null; _rows = null; _armed = null; Background = null;
+            if (!Ui.Motion || !IsVisible) { Children.Clear(); Visibility = Visibility.Collapsed; }
+            else { old.IsHitTestVisible = false; var fade = new DoubleAnimation(0, Ui.Time(Ui.Out)) { EasingFunction = Ui.Ease }; fade.Completed += (s, e) => { Children.Remove(old); if (_card == null) Visibility = Visibility.Collapsed; }; old.BeginAnimation(OpacityProperty, fade); }
             if (focusBack && _back is UIElement b && b.IsVisible) _focus(b);
             _back = null;
         }

@@ -50,6 +50,7 @@ static class QuickPanelTest
         public void SetSpotify(int p) { Calls.Add("s" + p); } public void SetDiscordMuted(bool on) { Calls.Add("m" + on); S.Muted = on; Push(); } public void SetDiscordDeafened(bool on) { Calls.Add("d" + on); S.Deafened = on; Push(); }
         public override void Push() => Changed?.Invoke(new RemoteState { SpotifyRuns = S.SpotifyRuns, SpotifyReady = S.SpotifyReady, SpotifyLevel = S.SpotifyLevel, DiscordRuns = S.DiscordRuns, DiscordReady = S.DiscordReady, Muted = S.Muted, Deafened = S.Deafened });
     }
+    [System.Runtime.InteropServices.DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     static int _failed;
     static void Check(string what, bool ok) { if (!ok) _failed++; Console.WriteLine((ok ? "ok    " : "FAIL  ") + what); }
     static void Wait(int ms) { var f = new DispatcherFrame(); var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (s, e) => { t.Stop(); f.Continue = false; }; t.Start(); Dispatcher.PushFrame(f); }
@@ -68,13 +69,13 @@ static class QuickPanelTest
     {
         var v = new FakeVolume(); var r = new FakeRadios(); var m = new FakeMedia(); var far = new FakeRemote(); var x = new FakeMix(); var told = new List<bool>(); var launched = new List<string>(); var opens = new List<bool>();
         var w = new QuickPanelWindow(v, r, m, x, far, launched.Add) { ShowActivated = false }; w.DiscordMutedChanged += told.Add; w.OpenChanged += opens.Add;
-        double sc; var mon = Native.PrimaryMonitor(out sc); double right = mon.Right, top = mon.Top + 28 * sc;
+        double sc; var mon = Native.MonitorAt(1, out sc); double right = mon.Right, top = mon.Top + 28 * sc;
         Wait(50);
         Check("closed: one read, nothing subscribed", !w.IsOpen && v.Refreshes == 1 && v.Starts + r.Starts + m.Starts == 0);
         var before = Native.GetForegroundWindow();
         w.Toggle(right, top); Wait(400);
         Check("open: event, all services started once", w.IsOpen && opens.SequenceEqual(new[] { true }) && v.Starts == 1 && r.Starts == 1 && m.Starts == 1);
-        Check("did not take the focus in this test", Native.GetForegroundWindow() == before);
+        { uint own; GetWindowThreadProcessId(Native.GetForegroundWindow(), out own); Check("did not take the focus in this test", own != System.Diagnostics.Process.GetCurrentProcess().Id); }
         Check("fully shown", w.RootForTest.Opacity == 1 && w.HasBlur);
         Native.RECT rc; Native.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(w).Handle, out rc);
         Check("window ends at the anchor, panel 12 DIP inside", rc.Right == (int)right && rc.Top == (int)Math.Round(top));
@@ -146,7 +147,7 @@ static class QuickPanelTest
         if (kind == "nomedia") m.S.Active = false; if (kind == "muted") { v.S.Muted = true; m.S.Cover = null; m.S.Playing = false; }
         var r = new FakeRadios { HasBt = kind != "muted" }; if (kind == "nomedia") r.Wifi = false;
         var w = new QuickPanelWindow(v, r, m, new FakeMix(), new FakeRemote { S = new RemoteState { DiscordRuns = true, DiscordReady = true, Muted = kind == "muted" } }, u => { }) { ShowActivated = false };
-        double sc; var mon = Native.PrimaryMonitor(out sc); double right = mon.Right, top = mon.Top + 32 * sc;
+        double sc; var mon = Native.MonitorAt(1, out sc); double right = mon.Right, top = mon.Top + 32 * sc;
         w.Toggle(right, top); Wait(300);
         if (kind == "ring")     // the ring only appears with real keyboard focus, so draw the same style where it would be
             foreach (var c in new Control[] { w.SliderForTest, w.WifiForTest, w.PlayForTest, w.SpeakerForTest, w.DeviceForTest })

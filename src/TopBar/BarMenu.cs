@@ -51,7 +51,7 @@ namespace GlassDesktop
             var g = new DockPanel();
             if (chosen == true) { var c = BarIcons.Make("check", 16, Theme.Current.InkB); DockPanel.SetDock(c, Dock.Right); g.Children.Add(c); }
             g.Children.Add(Ui.Text(text, Theme.Current.InkB, 13));
-            var b = new BarButton(g, RowH, new Thickness(12, 0, 12, 0), true, () => { Dismiss(true); act(); });
+            var b = new BarButton(g, RowH, new Thickness(12, 0, 12, 0), true, () => { if (_closing) return; Dismiss(true); act(); });
             AutomationProperties.SetName(b, chosen == true ? text + ", selected" : text);
             _rows.Add(b); return b;
         }
@@ -63,9 +63,10 @@ namespace GlassDesktop
             var x = Math.Round(Math.Max(m.Left + edge, Math.Min(_x, m.Right - w - edge))); var y = Math.Round(Math.Max(m.Top, Math.Min(_y, m.Bottom - h - edge)));
             Place(x, y, w, h); SetGlass(0, 0, w, h, Radius * s);
         }
-        protected override void OnContentRendered(EventArgs e) { base.OnContentRendered(e); _fade.To(1, 120); }
+        protected override void OnContentRendered(EventArgs e) { base.OnContentRendered(e); if (!_closing) _fade.To(1, 120); }
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
+            if (_closing) { e.Handled = true; return; }
             if (e.Key == Key.Escape) { e.Handled = true; Dismiss(true); return; }
             if (e.Key == Key.Down || e.Key == Key.Up || e.Key == Key.Home || e.Key == Key.End)
             {
@@ -76,12 +77,15 @@ namespace GlassDesktop
             base.OnPreviewKeyDown(e);
         }
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
+        /// The menu is no longer in use; it may still be fading.
+        internal event Action Ended;
         /// `restore`: give the focus back to the window that had it (not when the user already clicked elsewhere).
         public void Dismiss(bool restore)
         {
             if (_closing) return; _closing = true;
             if (restore && _before != IntPtr.Zero && Native.GetForegroundWindow() == Hwnd) SetForegroundWindow(_before);
-            Close();
+            Ended?.Invoke(); if (!Ui.Motion || !IsVisible) { Close(); return; }
+            LetClicksThrough(); _fade.To(0, Ui.Out, Close);
         }
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { _closing = true; _fade.Stop(); base.OnClosing(e); }
     }

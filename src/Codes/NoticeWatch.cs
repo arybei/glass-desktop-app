@@ -15,7 +15,7 @@ namespace GlassDesktop
             var on = (LoginCodes.On || Settings.Current.MessagePill) && !GameMode.Active; if (on == (_tick != null)) return; if (!on) { Stop(); return; }
             _known = null; _failed = 0; _tick = new DispatcherTimer(DispatcherPriority.Background) { Interval = Every }; _tick.Tick += (s, e) => Look(); _tick.Start();
         }
-        public static void Stop() { _tick?.Stop(); _tick = null; _known = null; }
+        public static void Stop() { _tick?.Stop(); _tick = null; _known = null; Repeats.Forget(); }
         internal static async void Look()
         {
             if (_busy) return; _busy = true; try
@@ -25,7 +25,7 @@ namespace GlassDesktop
                 var code = false; foreach (var n in ((IEnumerable<Notice>)fresh).Reverse())
                 {
                     var sms = (n.AppId ?? "").EndsWith("MobileSMS", StringComparison.OrdinalIgnoreCase); if (LoginCodes.On && !code && LoginCodes.Came(sms ? "SMS" : n.App.Length > 0 ? n.App : "a notification", sms, n.Title + "\n" + n.Body, n.Body)) { code = true; continue; }
-                    if (Settings.Current.MessagePill) MessagePill.Show(n);
+                    if (Settings.Current.MessagePill && !(Settings.Current.HideRepeats && Repeats.Is(n))) MessagePill.Show(n);
                 }
             }
             catch (Exception x) { Log.Write("notice codes: " + x.GetType().Name); }

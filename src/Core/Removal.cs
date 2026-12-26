@@ -33,7 +33,8 @@ namespace GlassDesktop
             }
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) if (k != null && SamePath((k.GetValue("GlassDesktop") as string ?? "").Trim('"'), exe)) k.DeleteValue("GlassDesktop", false);
             var link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Gloop.lnk"); foreach (var f in new[] { link, Path.Combine(Path.GetDirectoryName(link), "Glass Desktop.lnk") }.Concat((data ? Own.Concat(Data) : Own).Select(n => Path.Combine(dir, n)))) try { File.Delete(f); } catch (Exception) { }
-            Registry.CurrentUser.DeleteSubKey(Entry, false); var assets = Path.Combine(dir, "assets"); try { if (Directory.Exists(assets)) Directory.Delete(assets); } catch (IOException) { }
+            Registry.CurrentUser.DeleteSubKey(Entry, false); if (data) try { var icons = Path.Combine(dir, "icons"); if (Directory.Exists(icons)) { foreach (var f in Directory.GetFiles(icons, "*.png").Where(f => { Guid g; return Guid.TryParseExact(Path.GetFileNameWithoutExtension(f), "N", out g); })) File.Delete(f); Directory.Delete(icons); } } catch (IOException) { }
+            var assets = Path.Combine(dir, "assets"); try { if (Directory.Exists(assets)) Directory.Delete(assets); } catch (IOException) { }
             // The program itself goes once it has ended; the folder only when it is empty.
             Process.Start(new ProcessStartInfo("cmd.exe", "/d /c ping -n 3 127.0.0.1 >nul & del /q \"" + exe + "\" & rmdir \"" + dir + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() })?.Dispose();
             if (!quiet) MessageBox.Show("Gloop was removed." + (data ? "" : " Your settings and notes are still in " + dir), "Gloop"); return 0;
