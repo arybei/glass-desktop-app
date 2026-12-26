@@ -20,8 +20,8 @@ namespace GlassDesktop
         internal const string Line = "Making Windows look better";
         /// Others can press it; Discord never lets one press the button in one's own status.
         internal const string Button = "Get it on GitHub", Page = "https://github.com/" + Updates.Repo;
-        /// Seen in one's own status too. The picture comes from the project page, so a new logo needs no upload at Discord.
-        internal const string Where = "GitHub: " + Updates.Repo, Picture = "https://raw.githubusercontent.com/" + Updates.Repo + "/main/design/logo.png";
+        /// Seen in one's own status too. The picture comes from the project page, so a new logo needs no upload at Discord. Discord keeps pictures by address: raise the number with every new one.
+        internal const string Where = "GitHub: " + Updates.Repo, Picture = "https://raw.githubusercontent.com/" + Updates.Repo + "/main/design/logo.png?3";
         public static bool Available => AppId.Length > 0;
         static CancellationTokenSource _run;
 

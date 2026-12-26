@@ -1,4 +1,4 @@
-<img src="design/logo.png" width="140" alt="The Gloop logo: three drops of white liquid flowing together on black">
+<img src="design/logo.png" width="140" alt="The Gloop logo: a G of blue liquid glass on white">
 
 # Gloop
 
