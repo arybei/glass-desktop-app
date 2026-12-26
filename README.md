@@ -4,6 +4,8 @@
 
 A glass dock, top bar, Start menu, search and a set of small tools for Windows 11. Free and open source.
 
+**This is not made for everybody.** It is a personal project for me and my friends, who are into crypto, vibe coding and working with Claude. That is why it has coin prices, wallets and Claude limits next to the usual desktop things. You are welcome to use it too.
+
 It runs next to the normal Windows desktop. It can hide the Windows taskbar while it runs, and the taskbar comes back when you quit.
 
 <img src="docs/pictures/desktop-dark.png" width="830" alt="The desktop in dark mode: top bar, notes, quick panel and dock">
